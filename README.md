@@ -4,9 +4,21 @@ A WordPress plugin that shows [Kobi](https://kobi-github-app.vercel.app/) contri
 
 What it does, its settings and its shortcode are described in [readme.txt](readme.txt), the file WordPress.org reads.
 
-## Install
+## Install on your site
 
-Build the ZIP from a commit, then upload it under Plugins > Add New Plugin:
+You need WordPress 6.3 or later, PHP 7.4 or later, and an administrator account.
+
+1. [Download the plugin](https://github.com/whoamimi/kobi-wordpress-plugin/archive/refs/heads/main.zip). Keep the file zipped.
+2. In your WordPress dashboard, go to **Plugins > Add New Plugin > Upload Plugin**, choose the file, then select **Install Now** and **Activate**.
+3. Edit a post or page, add the **Kobi Certificate** block, and enter a public GitHub repository, such as `owner/repo`.
+
+Optional: set a default repository in **Settings > Kobi AI**.
+
+To update, download and upload the plugin again, and choose to replace the current version.
+
+## Build a release
+
+This makes the ZIP for WordPress.org, with the folder name `kobi-ai`:
 
 ```bash
 git archive --prefix=kobi-ai/ -o kobi-ai.zip HEAD
