@@ -344,8 +344,10 @@ class Plugin_Test extends WP_UnitTestCase {
 		$clean = Settings::sanitize( $input );
 		$this->assertSame(
 			array(
-				'repository' => 'octo/default',
-				'lifetime'   => HOUR_IN_SECONDS,
+				'repository'    => 'octo/default',
+				'auto_position' => 'off',
+				'auto_display'  => 'badge',
+				'lifetime'      => HOUR_IN_SECONDS,
 			),
 			$clean
 		);
@@ -357,6 +359,65 @@ class Plugin_Test extends WP_UnitTestCase {
 
 		do_shortcode( '[kobi_certificate]' );
 		$this->assertArrayHasKey( 'https://kobi-github-app.vercel.app/badge/octo/default.svg', $this->requests );
+	}
+
+	/**
+	 * Shows a post as a visitor would see it.
+	 *
+	 * @param array  $settings Plugin settings.
+	 * @param string $content  Post content.
+	 * @param string $type     Post type.
+	 * @return string
+	 */
+	private function view_post( $settings, $content = 'Hello.', $type = 'post' ) {
+		update_option( Settings::OPTION, $settings );
+		$id = self::factory()->post->create(
+			array(
+				'post_content' => $content,
+				'post_excerpt' => '',
+				'post_type'    => $type,
+			)
+		);
+		$this->go_to( get_permalink( $id ) );
+		the_post();
+		return apply_filters( 'the_content', get_the_content() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
+	}
+
+	/**
+	 * Automatic display is off until chosen, and appears once, on single blog posts only.
+	 */
+	public function test_automatic_display() {
+		$on = array(
+			'repository'    => 'octo/repo',
+			'auto_position' => 'after',
+		);
+		$this->assertStringNotContainsString( 'kobi-ai', $this->view_post( array( 'repository' => 'octo/repo' ) ) );
+		$this->assertStringNotContainsString( 'kobi-ai', $this->view_post( array( 'auto_position' => 'after' ) ) );
+		$this->assertStringNotContainsString( 'kobi-ai', $this->view_post( $on, 'Hello.', 'page' ) );
+		$this->assertCount( 0, $this->requests );
+
+		$html = $this->view_post( $on );
+		$this->assertStringStartsWith( '<p>Hello.</p>', $html );
+		$this->assertSame( 1, substr_count( $html, 'kobi-ai-badge' ) );
+		$this->assertStringNotContainsString( '<a ', $html );
+
+		$html = $this->view_post(
+			array(
+				'repository'    => 'octo/repo',
+				'auto_position' => 'before',
+				'auto_display'  => 'card',
+			)
+		);
+		$this->assertStringStartsWith( '<div class="wp-block-kobi-ai-certificate"><div class="kobi-ai-card">', $html );
+		$this->assertStringNotContainsString( 'Kobi', get_the_excerpt() );
+
+		$this->assertSame( 1, substr_count( $this->view_post( $on, '[kobi_certificate]' ), 'kobi-ai-badge' ) );
+		$this->assertSame( 1, substr_count( $this->view_post( $on, '<!-- wp:kobi-ai/certificate /-->' ), 'kobi-ai-badge' ) );
+
+		$this->view_post( $on );
+		$this->go_to( home_url( '/' ) );
+		the_post();
+		$this->assertStringNotContainsString( 'kobi-ai', apply_filters( 'the_content', get_the_content() ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals
 	}
 
 	/**

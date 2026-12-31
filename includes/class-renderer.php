@@ -75,6 +75,31 @@ class Renderer {
 	}
 
 	/**
+	 * Adds the default repository to a blog post, when the site owner has turned that on.
+	 *
+	 * @param string $content Post content.
+	 * @return string
+	 */
+	public static function add_to_post( $content ) {
+		$position = Settings::get( 'auto_position' );
+		if ( 'off' === $position || ! Settings::get( 'repository' ) || ! is_singular( 'post' ) || get_the_ID() !== get_queried_object_id() ) {
+			return $content;
+		}
+		// Excerpts are made from the content too, and should not start with Kobi's text.
+		if ( doing_filter( 'get_the_excerpt' ) || post_password_required() ) {
+			return $content;
+		}
+		// The author has already placed a certificate in this post.
+		$post = get_post();
+		if ( has_block( 'kobi-ai/certificate', $post ) || has_shortcode( $post->post_content, self::SHORTCODE ) ) {
+			return $content;
+		}
+
+		$html = self::render_shortcode( array( 'display' => Settings::get( 'auto_display' ) ) );
+		return 'before' === $position ? $html . $content : $content . $html;
+	}
+
+	/**
 	 * Renders a badge or a card.
 	 *
 	 * @param array $args Fields: repository, display, badge, theme, showLink. All optional.
@@ -210,7 +235,7 @@ class Renderer {
 		</div>
 		<?php
 		// Without the indentation, wpautop has no line breaks to turn into <br> or <p>.
-		return preg_replace( '/\s*[\r\n]\s*/', '', ob_get_clean() );
+		return preg_replace( '/\s*[\r\n]\s*|\t+/', '', ob_get_clean() );
 	}
 
 	/**
