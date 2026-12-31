@@ -46,7 +46,7 @@ class Renderer {
 	}
 
 	/**
-	 * Renders [kobi_certificate repository="owner/repo" display="badge|card" badge="full" theme="light|dark" link="yes|no"].
+	 * Renders [kobi_certificate repository="owner/repo" display="badge|card|post" pill="certified|facts|ai|sources|date" badge="full" theme="light|dark" link="yes|no"].
 	 *
 	 * @param array|string $atts Shortcode attributes.
 	 * @return string
@@ -56,6 +56,7 @@ class Renderer {
 			array(
 				'repository' => '',
 				'display'    => 'badge',
+				'pill'       => 'certified',
 				'badge'      => 'full',
 				'theme'      => 'light',
 				'link'       => 'no',
@@ -75,37 +76,53 @@ class Renderer {
 	}
 
 	/**
-	 * Adds the default repository to a blog post, when the site owner has turned that on.
+	 * Adds Kobi to a blog post, when the site owner has turned that on.
 	 *
 	 * @param string $content Post content.
 	 * @return string
 	 */
 	public static function add_to_post( $content ) {
 		$position = Settings::get( 'auto_position' );
-		if ( 'off' === $position || ! Settings::get( 'repository' ) || ! is_singular( 'post' ) || get_the_ID() !== get_queried_object_id() ) {
+		$display  = Settings::get( 'auto_display' );
+		if ( 'off' === $position || ( 'post' !== $display && ! Settings::get( 'repository' ) ) || ! is_singular( 'post' ) || get_the_ID() !== get_queried_object_id() ) {
 			return $content;
 		}
 		// Excerpts are made from the content too, and should not start with Kobi's text.
 		if ( doing_filter( 'get_the_excerpt' ) || post_password_required() ) {
 			return $content;
 		}
-		// The author has already placed a certificate in this post.
+		// Leave a post alone when its author has already placed the same thing in it. A certificate describes a
+		// repository and the pill describes the post, so one does not replace the other.
 		$post = get_post();
-		if ( has_block( 'kobi-ai/certificate', $post ) || has_shortcode( $post->post_content, self::SHORTCODE ) ) {
+		if ( 'post' === $display ) {
+			if ( preg_match( '~kobi(-ai/|_)certificate\b[^>\]]*\bdisplay\W+post\b~', $post->post_content ) ) {
+				return $content;
+			}
+		} elseif ( has_block( 'kobi-ai/certificate', $post ) || has_shortcode( $post->post_content, self::SHORTCODE ) ) {
 			return $content;
 		}
 
-		$html = self::render_shortcode( array( 'display' => Settings::get( 'auto_display' ) ) );
+		$html = self::render_shortcode(
+			array(
+				'display' => $display,
+				'pill'    => Settings::get( 'auto_pill' ),
+			)
+		);
 		return 'before' === $position ? $html . $content : $content . $html;
 	}
 
 	/**
-	 * Renders a badge or a card.
+	 * Renders a badge, a card or the reading pill.
 	 *
-	 * @param array $args Fields: repository, display, badge, theme, showLink. All optional.
+	 * @param array $args Fields: repository, display, pill, badge, theme, showLink. All optional.
 	 * @return string Escaped HTML. Empty for visitors when there is nothing to show.
 	 */
 	public static function render( $args ) {
+		if ( 'post' === ( $args['display'] ?? '' ) ) {
+			$post = get_post();
+			return $post ? Post_Facts::pill( $post, $args['pill'] ?? 'certified' ) : self::notice( __( 'The reading pill only works inside a post or page.', 'kobi-ai' ) );
+		}
+
 		$input      = trim( (string) ( $args['repository'] ?? '' ) );
 		$repository = Client::parse_repository( '' === $input ? Settings::get( 'repository' ) : $input );
 		if ( ! $repository ) {

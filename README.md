@@ -1,8 +1,12 @@
 # Kobi AI for WordPress
 
-A WordPress plugin that shows [Kobi](https://kobi-github-app.vercel.app/) contribution badges and certificates for GitHub repositories. The service itself lives in [kobi-github-app](https://github.com/whoamimi/kobi-github-app).
+A WordPress plugin that shows readers the record behind what they are reading: a post's AI use, sources and date in a pill, or a [Kobi](https://kobi-github-app.vercel.app/) certificate for a GitHub repository. The Kobi service lives in [kobi-github-app](https://github.com/whoamimi/kobi-github-app).
 
-What it does, its settings and its shortcode are described in [readme.txt](readme.txt), the file WordPress.org reads.
+[![Demo: install the plugin, turn on the reading pill, state a post's AI use, and see the pill on the published post](docs/demo.gif)](docs/demo.mp4)
+
+[Watch the demo as a video](docs/demo.mp4), with pause and full screen.
+
+What the plugin does, its settings and its shortcode are described in [readme.txt](readme.txt), the file WordPress.org reads.
 
 ## Install on your site
 
@@ -10,9 +14,25 @@ You need WordPress 6.3 or later, PHP 7.4 or later, and an administrator account.
 
 1. [Download the plugin](https://github.com/whoamimi/kobi-wordpress-plugin/archive/refs/heads/main.zip). Keep the file zipped.
 2. In your WordPress dashboard, go to **Plugins > Add New Plugin > Upload Plugin**, choose the file, then select **Install Now** and **Activate**.
-3. Edit a post or page, add the **Kobi Certificate** block, and enter a public GitHub repository, such as `owner/repo`.
+3. Go to **Settings > Kobi AI**, set **Show on all blog posts** to above or below the post, and save. Each post now shows the reading pill.
+   **Pill type** sets what it shows.
+4. When you edit a post, state its AI use in the **Kobi AI** panel of the post settings.
 
-To show Kobi on every blog post without adding the block, enter a default repository in **Settings > Kobi AI** and set **Show on all blog posts** to above or below the post.
+### Pill types
+
+| Type | Shows |
+|---|---|
+| Certification (default) | "Certified" or "Needs review", AI use, sources |
+| Facts | AI use, sources, date |
+| AI use, sources, or date only | That one fact |
+
+A post's record is certified when its author has stated the AI use and it links to at least one source. This says nothing about whether the post is accurate.
+
+To use a different type in one post, add the **Kobi Certificate** block, set **Display** to the reading pill, and choose a type.
+
+### Repositories
+
+To show a GitHub repository's badge or certificate, add the **Kobi Certificate** block to a post or page and enter a public repository, such as `owner/repo`.
 
 To update, download and upload the plugin again, and choose to replace the current version.
 
@@ -32,10 +52,13 @@ There is no build step. `.gitattributes` keeps development files out of the ZIP.
 |---|---|
 | `kobi-ai.php` | Plugin header and hooks |
 | `includes/class-client.php` | Requests to Kobi, checks on what it returns, caching |
+| `includes/class-post-facts.php` | The reading pill, and the author's statement of AI use |
 | `includes/class-renderer.php` | Block and shortcode output |
 | `includes/class-settings.php` | Settings > Kobi AI |
 | `blocks/certificate/` | Block metadata, editor script, styles |
-| `uninstall.php` | Removes settings and cached results |
+| `assets/post-panel.js` | AI use panel in the block editor |
+| `uninstall.php` | Removes everything the plugin stored |
+| `docs/` | Demo video |
 | `.wordpress-org/` | Icon and screenshots for the plugin directory |
 
 ## How results are cached

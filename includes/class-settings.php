@@ -21,7 +21,8 @@ class Settings {
 	const DEFAULTS = array(
 		'repository'    => '',
 		'auto_position' => 'off',
-		'auto_display'  => 'badge',
+		'auto_display'  => 'post',
+		'auto_pill'     => 'certified',
 		'lifetime'      => HOUR_IN_SECONDS,
 	);
 
@@ -90,8 +91,9 @@ class Settings {
 	 */
 	private static function displays() {
 		return array(
-			'badge' => __( 'Badge', 'kobi-ai' ),
-			'card'  => __( 'Certificate card', 'kobi-ai' ),
+			'post'  => __( 'Reading pill: about each post', 'kobi-ai' ),
+			'badge' => __( 'Repository badge', 'kobi-ai' ),
+			'card'  => __( 'Repository certificate card', 'kobi-ai' ),
 		);
 	}
 
@@ -125,6 +127,7 @@ class Settings {
 		add_settings_field( 'repository', __( 'Default repository', 'kobi-ai' ), array( __CLASS__, 'render_repository_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-repository' ) );
 		add_settings_field( 'auto_position', __( 'Show on all blog posts', 'kobi-ai' ), array( __CLASS__, 'render_position_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-auto_position' ) );
 		add_settings_field( 'auto_display', __( 'Show as', 'kobi-ai' ), array( __CLASS__, 'render_display_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-auto_display' ) );
+		add_settings_field( 'auto_pill', __( 'Pill type', 'kobi-ai' ), array( __CLASS__, 'render_pill_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-auto_pill' ) );
 		add_settings_field( 'lifetime', __( 'Update results after', 'kobi-ai' ), array( __CLASS__, 'render_lifetime_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-lifetime' ) );
 	}
 
@@ -146,13 +149,15 @@ class Settings {
 		}
 		$position = $input['auto_position'] ?? '';
 		$display  = $input['auto_display'] ?? '';
-		if ( ! $repository && in_array( $position, array( 'before', 'after' ), true ) ) {
-			self::add_notice( 'auto_position', __( 'Enter a default repository to show Kobi on all blog posts.', 'kobi-ai' ), 'warning' );
+		$pill     = $input['auto_pill'] ?? '';
+		if ( ! $repository && in_array( $display, array( 'badge', 'card' ), true ) && in_array( $position, array( 'before', 'after' ), true ) ) {
+			self::add_notice( 'auto_position', __( 'Enter a default repository to show its badge or card on all blog posts.', 'kobi-ai' ), 'warning' );
 		}
 		return array(
 			'repository'    => $repository,
 			'auto_position' => in_array( $position, array_keys( self::positions() ), true ) ? $position : self::DEFAULTS['auto_position'],
 			'auto_display'  => in_array( $display, array_keys( self::displays() ), true ) ? $display : self::DEFAULTS['auto_display'],
+			'auto_pill'     => in_array( $pill, array_keys( Post_Facts::pills() ), true ) ? $pill : self::DEFAULTS['auto_pill'],
 			'lifetime'      => array_key_exists( $lifetime, self::lifetimes() ) ? $lifetime : self::DEFAULTS['lifetime'],
 		);
 	}
@@ -199,7 +204,7 @@ class Settings {
 		self::render_select( 'auto_position', self::positions(), 'kobi-ai-auto_position-help' );
 		printf(
 			'<p class="description" id="kobi-ai-auto_position-help">%s</p>',
-			esc_html__( 'Shows the default repository when a visitor opens a post. Posts that already contain a Kobi block or shortcode do not change.', 'kobi-ai' )
+			esc_html__( 'Appears when a visitor opens a post. Kobi never appears twice in the same form.', 'kobi-ai' )
 		);
 	}
 
@@ -207,7 +212,22 @@ class Settings {
 	 * Field for what to show on every blog post.
 	 */
 	public static function render_display_field() {
-		self::render_select( 'auto_display', self::displays() );
+		self::render_select( 'auto_display', self::displays(), 'kobi-ai-auto_display-help' );
+		printf(
+			'<p class="description" id="kobi-ai-auto_display-help">%s</p>',
+			esc_html__( 'The reading pill describes the post that it is on. The badge and card show the default repository.', 'kobi-ai' )
+		);
+	}
+
+	/**
+	 * Field for the kind of reading pill.
+	 */
+	public static function render_pill_field() {
+		self::render_select( 'auto_pill', Post_Facts::pills(), 'kobi-ai-auto_pill-help' );
+		printf(
+			'<p class="description" id="kobi-ai-auto_pill-help">%s</p>',
+			esc_html__( 'For the reading pill. A post is certified when its author has stated the AI use and it links to at least one source. Otherwise the pill says "Needs review". Kobi does not check whether the post is accurate.', 'kobi-ai' )
+		);
 	}
 
 	/**
