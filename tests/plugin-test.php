@@ -578,5 +578,6 @@ class Plugin_Test extends WP_UnitTestCase {
 		$asset  = require "$root/blocks/certificate/index.asset.php";
 		$block  = wp_json_file_decode( "$root/blocks/certificate/block.json", array( 'associative' => true ) );
 		$this->assertSame( array_fill( 0, 4, VERSION ), array( $header['version'], $readme['version'], $asset['version'], $block['version'] ) );
+		$this->assertContains( '= ' . VERSION . ' =', file( "$root/readme.txt", FILE_IGNORE_NEW_LINES ), 'No changelog entry.' );
 	}
 }
