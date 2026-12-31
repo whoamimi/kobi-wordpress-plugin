@@ -12,7 +12,7 @@ You need WordPress 6.3 or later, PHP 7.4 or later, and an administrator account.
 2. In your WordPress dashboard, go to **Plugins > Add New Plugin > Upload Plugin**, choose the file, then select **Install Now** and **Activate**.
 3. Edit a post or page, add the **Kobi Certificate** block, and enter a public GitHub repository, such as `owner/repo`.
 
-Optional: set a default repository in **Settings > Kobi AI**.
+To show Kobi on every blog post without adding the block, enter a default repository in **Settings > Kobi AI** and set **Show on all blog posts** to above or below the post.
 
 To update, download and upload the plugin again, and choose to replace the current version.
 

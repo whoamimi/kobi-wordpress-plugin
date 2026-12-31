@@ -4,7 +4,7 @@ Tags: github, badge, ai, provenance, transparency
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,7 @@ Show how much of a GitHub repository people wrote and how much AI wrote, with a 
 * **Badge:** the same badge that Kobi supplies for READMEs, with the score, the human share, or one of eight research integrity benchmarks.
 * **Certificate card:** score, status, human and AI split, and commit counts as text that screen readers and search engines can read.
 * **Block and shortcode:** use the Kobi Certificate block in posts, pages, widgets and templates, or `[kobi_certificate]` anywhere shortcodes work.
+* **Every blog post, if you choose:** one setting shows your default repository above or below all posts. It is off until you turn it on.
 * **Fast pages:** results are cached, and out-of-date results are refreshed in the background.
 * **Private for visitors:** your server fetches the results, so visitors' browsers do not contact Kobi.
 
@@ -58,6 +59,10 @@ Kobi reads the repository from GitHub to answer.
 
 Visitors see nothing when Kobi has no result. Sign in and view the page, or open it in the editor, to see the reason. A first audit of a large repository can take a minute.
 
+= Can Kobi appear on every blog post? =
+
+Yes. Go to Settings > Kobi AI, enter a default repository, and set "Show on all blog posts" to above or below the post. It appears on single posts, not on pages or lists of posts, and skips posts that already contain a Kobi block or shortcode.
+
 = How often do results change? =
 
 Once an hour by default. Change this, or clear cached results, in Settings > Kobi AI. If you use a page cache, it must expire too.
@@ -79,6 +84,9 @@ Its settings, and cached results as transients. Deleting the plugin removes both
 3. Settings > Kobi AI.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added a setting that shows the default repository on all blog posts. It is off by default.
 
 = 1.0.0 =
 * First release.

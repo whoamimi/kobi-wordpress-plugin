@@ -19,8 +19,10 @@ class Settings {
 	const CLEAR_ACTION = 'kobi_ai_clear_cache';
 
 	const DEFAULTS = array(
-		'repository' => '',
-		'lifetime'   => HOUR_IN_SECONDS,
+		'repository'    => '',
+		'auto_position' => 'off',
+		'auto_display'  => 'badge',
+		'lifetime'      => HOUR_IN_SECONDS,
 	);
 
 	/**
@@ -69,6 +71,31 @@ class Settings {
 	}
 
 	/**
+	 * Choices for showing the default repository on every blog post.
+	 *
+	 * @return array
+	 */
+	private static function positions() {
+		return array(
+			'off'    => __( 'Off', 'kobi-ai' ),
+			'before' => __( 'Above the post', 'kobi-ai' ),
+			'after'  => __( 'Below the post', 'kobi-ai' ),
+		);
+	}
+
+	/**
+	 * Choices for what to show on every blog post.
+	 *
+	 * @return array
+	 */
+	private static function displays() {
+		return array(
+			'badge' => __( 'Badge', 'kobi-ai' ),
+			'card'  => __( 'Certificate card', 'kobi-ai' ),
+		);
+	}
+
+	/**
 	 * Adds the settings screen.
 	 */
 	public static function add_page() {
@@ -96,6 +123,8 @@ class Settings {
 		);
 		add_settings_section( 'main', '', '__return_null', self::PAGE );
 		add_settings_field( 'repository', __( 'Default repository', 'kobi-ai' ), array( __CLASS__, 'render_repository_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-repository' ) );
+		add_settings_field( 'auto_position', __( 'Show on all blog posts', 'kobi-ai' ), array( __CLASS__, 'render_position_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-auto_position' ) );
+		add_settings_field( 'auto_display', __( 'Show as', 'kobi-ai' ), array( __CLASS__, 'render_display_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-auto_display' ) );
 		add_settings_field( 'lifetime', __( 'Update results after', 'kobi-ai' ), array( __CLASS__, 'render_lifetime_field' ), self::PAGE, 'main', array( 'label_for' => 'kobi-ai-lifetime' ) );
 	}
 
@@ -112,13 +141,33 @@ class Settings {
 		$lifetime   = absint( $input['lifetime'] ?? 0 );
 
 		if ( '' !== $typed && ! $repository ) {
-			add_settings_error( self::OPTION, 'repository', __( 'The default repository was not changed. Enter a GitHub repository, such as owner/repo.', 'kobi-ai' ) );
+			self::add_notice( 'repository', __( 'The default repository was not changed. Enter a GitHub repository, such as owner/repo.', 'kobi-ai' ) );
 			$repository = self::get( 'repository' );
 		}
+		$position = $input['auto_position'] ?? '';
+		$display  = $input['auto_display'] ?? '';
+		if ( ! $repository && in_array( $position, array( 'before', 'after' ), true ) ) {
+			self::add_notice( 'auto_position', __( 'Enter a default repository to show Kobi on all blog posts.', 'kobi-ai' ), 'warning' );
+		}
 		return array(
-			'repository' => $repository,
-			'lifetime'   => array_key_exists( $lifetime, self::lifetimes() ) ? $lifetime : self::DEFAULTS['lifetime'],
+			'repository'    => $repository,
+			'auto_position' => in_array( $position, array_keys( self::positions() ), true ) ? $position : self::DEFAULTS['auto_position'],
+			'auto_display'  => in_array( $display, array_keys( self::displays() ), true ) ? $display : self::DEFAULTS['auto_display'],
+			'lifetime'      => array_key_exists( $lifetime, self::lifetimes() ) ? $lifetime : self::DEFAULTS['lifetime'],
 		);
+	}
+
+	/**
+	 * Adds a settings message once. WordPress cleans a setting twice the first time it is saved.
+	 *
+	 * @param string $code    Message code.
+	 * @param string $message Plain text.
+	 * @param string $type    error or warning.
+	 */
+	private static function add_notice( $code, $message, $type = 'error' ) {
+		if ( ! in_array( $code, wp_list_pluck( get_settings_errors( self::OPTION ), 'code' ), true ) ) {
+			add_settings_error( self::OPTION, $code, $message, $type );
+		}
 	}
 
 	/**
@@ -140,9 +189,38 @@ class Settings {
 	 * Cache lifetime field.
 	 */
 	public static function render_lifetime_field() {
-		printf( '<select id="kobi-ai-lifetime" name="%s[lifetime]">', esc_attr( self::OPTION ) );
-		foreach ( self::lifetimes() as $seconds => $label ) {
-			printf( '<option value="%d" %s>%s</option>', (int) $seconds, selected( self::cache_lifetime(), $seconds, false ), esc_html( $label ) );
+		self::render_select( 'lifetime', self::lifetimes() );
+	}
+
+	/**
+	 * Field for showing Kobi on every blog post.
+	 */
+	public static function render_position_field() {
+		self::render_select( 'auto_position', self::positions(), 'kobi-ai-auto_position-help' );
+		printf(
+			'<p class="description" id="kobi-ai-auto_position-help">%s</p>',
+			esc_html__( 'Shows the default repository when a visitor opens a post. Posts that already contain a Kobi block or shortcode do not change.', 'kobi-ai' )
+		);
+	}
+
+	/**
+	 * Field for what to show on every blog post.
+	 */
+	public static function render_display_field() {
+		self::render_select( 'auto_display', self::displays() );
+	}
+
+	/**
+	 * A select element for a setting.
+	 *
+	 * @param string $name        Setting name.
+	 * @param array  $choices     Labels by value.
+	 * @param string $description ID of the element that describes the field.
+	 */
+	private static function render_select( $name, $choices, $description = '' ) {
+		printf( '<select id="kobi-ai-%1$s" name="%2$s[%1$s]" aria-describedby="%3$s">', esc_attr( $name ), esc_attr( self::OPTION ), esc_attr( $description ) );
+		foreach ( $choices as $value => $label ) {
+			printf( '<option value="%s" %s>%s</option>', esc_attr( $value ), selected( self::get( $name ), $value, false ), esc_html( $label ) );
 		}
 		echo '</select>';
 	}
