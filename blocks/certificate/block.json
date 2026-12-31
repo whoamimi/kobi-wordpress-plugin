@@ -1,0 +1,26 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "kobi-ai/certificate",
+	"version": "1.0.0",
+	"title": "Kobi Certificate",
+	"category": "widgets",
+	"description": "Shows the human and AI contribution history of a GitHub repository.",
+	"keywords": [ "github", "badge", "provenance" ],
+	"textdomain": "kobi-ai",
+	"attributes": {
+		"repository": { "type": "string", "default": "" },
+		"display": { "type": "string", "enum": [ "badge", "card" ], "default": "badge" },
+		"badge": { "type": "string", "default": "full" },
+		"theme": { "type": "string", "enum": [ "light", "dark" ], "default": "light" },
+		"showLink": { "type": "boolean", "default": false }
+	},
+	"supports": {
+		"align": true,
+		"anchor": true,
+		"html": false,
+		"spacing": { "margin": true }
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style.css"
+}

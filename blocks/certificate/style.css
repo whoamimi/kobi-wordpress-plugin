@@ -1,0 +1,170 @@
+.kobi-ai-badge {
+	display: inline-block;
+	max-width: 100%;
+	height: auto;
+	vertical-align: middle;
+}
+
+.wp-block-kobi-ai-certificate.aligncenter {
+	text-align: center;
+}
+
+.kobi-ai-card {
+	box-sizing: border-box;
+	display: grid;
+	gap: 20px;
+	max-width: 640px;
+	padding: 24px;
+	border: 8px solid #1752c9;
+	border-radius: 32px;
+	outline: 2px dashed rgba(242, 246, 255, 0.75);
+	outline-offset: -12px;
+	background: #1752c9;
+	color: #f2f6ff;
+	font-size: 15px;
+	line-height: 1.5;
+	text-align: start;
+	overflow-wrap: anywhere;
+}
+
+.wp-block-kobi-ai-certificate.aligncenter .kobi-ai-card {
+	margin-inline: auto;
+}
+
+.kobi-ai-card__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 16px;
+}
+
+.kobi-ai-card__head > div {
+	flex: 1 1 200px;
+	min-width: 0;
+}
+
+.kobi-ai-card__label {
+	display: block;
+	color: #d6e2ff;
+	font-size: 13px;
+}
+
+.kobi-ai-card__repository {
+	display: block;
+	font-size: 22px;
+	line-height: 1.25;
+}
+
+.kobi-ai-card__status {
+	padding: 4px 12px;
+	border: 2px solid #ffd84d;
+	border-radius: 8px;
+	color: #ffd84d;
+	font-weight: 700;
+}
+
+.kobi-ai-card__figures {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px 32px;
+}
+
+.kobi-ai-card__figures > div {
+	display: grid;
+	gap: 4px;
+	align-content: start;
+}
+
+.kobi-ai-card__figures > .kobi-ai-card__split {
+	flex: 1 1 240px;
+}
+
+.kobi-ai-card__score {
+	font-size: 28px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+/* Human is solid and AI is hatched, so the split does not depend on colour. */
+.kobi-ai-card__meter {
+	display: block;
+	height: 16px;
+	border: 1.5px solid #f2f6ff;
+	border-radius: 999px;
+	overflow: hidden;
+	background: repeating-linear-gradient(45deg, rgba(242, 246, 255, 0.6) 0 2px, transparent 2px 6px);
+}
+
+.kobi-ai-card__meter > span {
+	display: block;
+	height: 100%;
+	background: #f2f6ff;
+}
+
+.kobi-ai-card__counts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+	gap: 12px;
+	margin: 0;
+}
+
+.kobi-ai-card__counts > div {
+	display: flex;
+	flex-direction: column-reverse;
+}
+
+.kobi-ai-card__counts dt {
+	margin: 0;
+	color: #d6e2ff;
+	font-size: 14px;
+	font-weight: 400;
+}
+
+.kobi-ai-card__counts dd {
+	margin: 0;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.kobi-ai-card p {
+	margin: 0;
+	color: #d6e2ff;
+	font-size: 13px;
+}
+
+.kobi-ai-card .kobi-ai-card__foot {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 4px 16px;
+}
+
+.kobi-ai-card a {
+	color: #fff;
+	text-decoration: underline;
+}
+
+.kobi-ai-card a:focus-visible {
+	outline: 2px solid #ffd84d;
+	outline-offset: 2px;
+}
+
+.kobi-ai-notice {
+	padding: 12px 16px;
+	border-inline-start: 4px solid #1752c9;
+	background: #f6f9ff;
+	color: #0b1230;
+}
+
+.kobi-ai-repository-form {
+	display: grid;
+	gap: 12px;
+	justify-items: start;
+	width: 100%;
+	margin-bottom: 16px;
+}
+
+.kobi-ai-repository-form > .components-base-control {
+	width: 100%;
+}

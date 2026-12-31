@@ -1,0 +1,59 @@
+name: Test
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: composer lint
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '7.4', wordpress: '6.3' }
+          - { php: '8.3', wordpress: '7.2' }
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_test
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      WP_DIR: /tmp/wordpress
+      WP_DB_HOST: 127.0.0.1
+      WP_DB_USER: root
+      WP_DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+      # The test library must match the WordPress version.
+      - run: composer update --no-interaction --no-progress wp-phpunit/wp-phpunit --with "wp-phpunit/wp-phpunit:${{ matrix.wordpress }}.*"
+      - run: git clone --depth 1 --branch ${{ matrix.wordpress }} https://github.com/WordPress/WordPress "$WP_DIR"
+      - run: composer test
+
+  plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir build && git archive HEAD --prefix=kobi-ai/ | tar -x -C build
+      - uses: wordpress/plugin-check-action@v1
+        with:
+          build-dir: ./build/kobi-ai
