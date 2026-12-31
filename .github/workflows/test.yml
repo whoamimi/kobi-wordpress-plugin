@@ -1,5 +1,9 @@
 name: Test
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore: [main] # The release workflow runs these tests there.
+  pull_request:
+  workflow_call:
 
 permissions:
   contents: read

@@ -1,0 +1,59 @@
+name: Release
+
+# Publishes the version in readme.txt when it reaches main. A version that is already out is left alone, so this can
+# run on every push. Run it by hand to retry, or to send the current version to WordPress.org after adding the secrets.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  test:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test.yml
+
+  github:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^Stable tag: *//p' readme.txt)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$version")" ]; then
+            echo "::notice::Version $version is already released on GitHub."
+            exit
+          fi
+          bin/changelog.sh "$version" > /tmp/changelog.md
+          git archive --prefix=kobi-ai/ -o kobi-ai.zip HEAD
+          gh release create "$version" kobi-ai.zip --target "$GITHUB_SHA" --title "Kobi AI $version" --notes-file /tmp/changelog.md
+
+  wordpress-org:
+    needs: github
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.github.outputs.version }}
+      SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+      SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+    steps:
+      - if: env.SVN_USERNAME == '' || env.SVN_PASSWORD == ''
+        run: echo "::notice::Not sent to WordPress.org, because the SVN_USERNAME and SVN_PASSWORD secrets are not set."
+      - if: env.SVN_USERNAME != '' && env.SVN_PASSWORD != ''
+        uses: actions/checkout@v4
+      - if: env.SVN_USERNAME != '' && env.SVN_PASSWORD != ''
+        run: |
+          git fetch --depth 1 origin "refs/tags/$VERSION:refs/tags/$VERSION"
+          sudo apt-get update -q && sudo apt-get install -yq subversion
+          bin/publish-wordpress-org.sh "$VERSION"

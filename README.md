@@ -12,7 +12,7 @@ What the plugin does, its settings and its shortcode are described in [readme.tx
 
 You need WordPress 6.3 or later, PHP 7.4 or later, and an administrator account.
 
-1. [Download the plugin](https://github.com/whoamimi/kobi-wordpress-plugin/archive/refs/heads/main.zip). Keep the file zipped.
+1. [Download the plugin](https://github.com/whoamimi/kobi-wordpress-plugin/releases/latest/download/kobi-ai.zip). Keep the file zipped.
 2. In your WordPress dashboard, go to **Plugins > Add New Plugin > Upload Plugin**, choose the file, then select **Install Now** and **Activate**.
 3. Go to **Settings > Kobi AI**, set **Show on all blog posts** to above or below the post, and save. Each post now shows the reading pill.
    **Pill type** sets what it shows.
@@ -36,6 +36,8 @@ To show a GitHub repository's badge or certificate, add the **Kobi Certificate**
 
 To update, download and upload the plugin again, and choose to replace the current version.
 
+If you installed it from GitHub's ZIP of the `main` branch, WordPress adds the new version as a second plugin. Delete the older one first. This also deletes its settings and each post's statement of AI use.
+
 ## Build a release
 
 This makes the ZIP for WordPress.org, with the folder name `kobi-ai`:
@@ -58,6 +60,7 @@ There is no build step. `.gitattributes` keeps development files out of the ZIP.
 | `blocks/certificate/` | Block metadata, editor script, styles |
 | `assets/post-panel.js` | AI use panel in the block editor |
 | `uninstall.php` | Removes everything the plugin stored |
+| `bin/` | Release scripts, used by GitHub Actions |
 | `docs/` | Demo video |
 | `.wordpress-org/` | Icon and screenshots for the plugin directory |
 
@@ -89,5 +92,15 @@ They never contact Kobi. GitHub Actions runs both, along with [Plugin Check](htt
 
 ## Release
 
-1. Set the version in `kobi-ai.php` (twice), `blocks/certificate/block.json`, `blocks/certificate/index.asset.php` and `Stable tag` in `readme.txt`, and add a changelog entry. A test checks that they agree.
-2. Build the ZIP and submit it at [wordpress.org/plugins/developers/add](https://wordpress.org/plugins/developers/add/).
+1. Set the version in `kobi-ai.php` (twice), `blocks/certificate/block.json`, `blocks/certificate/index.asset.php` and `Stable tag` in `readme.txt`.
+2. Add a changelog entry to `readme.txt`. A test checks that the versions agree and have an entry.
+3. Merge into `main`.
+
+The [Release workflow](.github/workflows/release.yml) then runs the tests, creates a [GitHub release](https://github.com/whoamimi/kobi-wordpress-plugin/releases) with the changelog entry and `kobi-ai.zip`, and publishes the version on WordPress.org. Merges that keep the version publish nothing.
+
+### Connect WordPress.org
+
+Do this once, after WordPress.org has [approved the plugin](https://wordpress.org/plugins/developers/add/). Until then, the workflow only publishes on GitHub.
+
+1. Under **Settings > Secrets and variables > Actions**, add the repository secrets `SVN_USERNAME` (your WordPress.org username, in the same upper and lower case) and `SVN_PASSWORD` (the SVN password from your WordPress.org profile, under **Account & Security**).
+2. Under **Actions > Release**, select **Run workflow** on `main` to publish the current version.
