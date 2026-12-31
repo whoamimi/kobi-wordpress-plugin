@@ -1,7 +1,7 @@
 /**
  * Editor side of the Kobi Certificate block. Plain JavaScript, so there is no build step.
  */
-( function ( blocks, blockEditor, components, element, i18n, ServerSideRender ) {
+( function ( blocks, blockEditor, components, element, i18n, data, ServerSideRender ) {
 	'use strict';
 
 	const { createElement: el, Fragment, useState } = element;
@@ -78,8 +78,13 @@
 	}
 
 	function Edit( { attributes, setAttributes } ) {
-		const { repository, display, badge, theme, showLink } = attributes;
+		const { repository, display, pill, badge, theme, showLink } = attributes;
 		const blockProps = useBlockProps();
+		// The reading pill describes the saved post, so load it again after each save.
+		const savedAt = data.useSelect( ( select ) => {
+			const editor = select( 'core/editor' );
+			return editor && editor.getCurrentPostAttribute ? editor.getCurrentPostAttribute( 'modified' ) : '';
+		}, [] );
 		const saveRepository = ( value ) => setAttributes( { repository: value } );
 
 		const controls = el(
@@ -88,7 +93,7 @@
 			el(
 				PanelBody,
 				{ title: __( 'Settings', 'kobi-ai' ) },
-				el( RepositoryForm, {
+				display !== 'post' && el( RepositoryForm, {
 					key: repository, // Start again from the saved value when it changes elsewhere.
 					value: repository,
 					onSave: saveRepository,
@@ -100,13 +105,29 @@
 				el( SelectControl, {
 					...sizing,
 					label: __( 'Display', 'kobi-ai' ),
+					help: display === 'post' ? __( 'Shows the saved post. State its AI use in the Kobi AI panel of the post settings.', 'kobi-ai' ) : undefined,
 					value: display,
 					options: [
-						{ value: 'badge', label: __( 'Badge', 'kobi-ai' ) },
-						{ value: 'card', label: __( 'Certificate card', 'kobi-ai' ) },
+						{ value: 'badge', label: __( 'Repository badge', 'kobi-ai' ) },
+						{ value: 'card', label: __( 'Repository certificate card', 'kobi-ai' ) },
+						{ value: 'post', label: __( 'Reading pill: about this post', 'kobi-ai' ) },
 					],
 					onChange: ( value ) => setAttributes( { display: value } ),
 				} ),
+				display === 'post' &&
+					el( SelectControl, {
+						...sizing,
+						label: __( 'Pill type', 'kobi-ai' ),
+						value: pill,
+						options: [
+							{ value: 'certified', label: __( 'Certification, AI use and sources', 'kobi-ai' ) },
+							{ value: 'facts', label: __( 'AI use, sources and date', 'kobi-ai' ) },
+							{ value: 'ai', label: __( 'AI use only', 'kobi-ai' ) },
+							{ value: 'sources', label: __( 'Sources only', 'kobi-ai' ) },
+							{ value: 'date', label: __( 'Date only', 'kobi-ai' ) },
+						],
+						onChange: ( value ) => setAttributes( { pill: value } ),
+					} ),
 				display === 'badge' &&
 					el( SelectControl, {
 						...sizing,
@@ -127,7 +148,7 @@
 						],
 						onChange: ( value ) => setAttributes( { theme: value } ),
 					} ),
-				el( ToggleControl, {
+				display !== 'post' && el( ToggleControl, {
 					__nextHasNoMarginBottom: true,
 					label: __( 'Link to the full certificate', 'kobi-ai' ),
 					help: __( 'Adds a link to the Kobi website.', 'kobi-ai' ),
@@ -138,8 +159,8 @@
 		);
 
 		const content =
-			repository || defaultRepository
-				? el( Disabled, null, el( ServerSideRender, { block: 'kobi-ai/certificate', attributes, skipBlockSupportAttributes: true } ) )
+			display === 'post' || repository || defaultRepository
+				? el( Disabled, null, el( ServerSideRender, { key: savedAt, block: 'kobi-ai/certificate', attributes, skipBlockSupportAttributes: true } ) )
 				: el(
 						Placeholder,
 						{
@@ -163,4 +184,4 @@
 		edit: Edit,
 		save: () => null,
 	} );
-} )( window.wp.blocks, window.wp.blockEditor, window.wp.components, window.wp.element, window.wp.i18n, window.wp.serverSideRender );
+} )( window.wp.blocks, window.wp.blockEditor, window.wp.components, window.wp.element, window.wp.i18n, window.wp.data, window.wp.serverSideRender );

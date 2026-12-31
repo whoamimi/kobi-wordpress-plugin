@@ -15,6 +15,7 @@ function kobi_ai_uninstall_site() {
 
 	delete_option( 'kobi_ai_settings' );
 	delete_option( 'kobi_ai_cache_epoch' );
+	delete_post_meta_by_key( '_kobi_ai_use' );
 	wp_unschedule_hook( 'kobi_ai_refresh' );
 
 	// Transient names are hashes, so they can only be found by prefix. In a persistent object cache they expire.
