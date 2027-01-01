@@ -4,7 +4,7 @@ Tags: badge, ai, transparency, github, certification
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -136,6 +136,15 @@ Its settings, each post's statement of AI use, and cached results as transients.
 6. The larger certificate card.
 
 == Changelog ==
+
+= 1.4.0 =
+* Every badge has a new design: a small name above each value, a dashed edge, and the Kobi flower in the middle of the round end. It is the design of Kobi's VitePress plugin and GitHub badges.
+* Badges are now about 38 pixels high in normal text, instead of 20.
+* The status is shown in words, and the flower wears a cap when a result is missing or needs review. The yellow and blue badges are gone.
+* The dark theme works on every repository badge.
+* A repository with a good record is now called "Traceable" instead of "Certified". Badges about a post still say "Certified".
+* The human share is labelled as declared, and is a range when some commits cannot be attributed.
+* Benchmark badges show the number of cases.
 
 = 1.3.0 =
 * Badges are now as small as the badges in a GitHub README, and take their font and size from the text around them.
