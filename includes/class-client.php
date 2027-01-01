@@ -24,9 +24,6 @@ class Client {
 	const EPOCH_OPTION = 'kobi_ai_cache_epoch';
 	const PREFIX       = 'kobi_ai_';
 
-	/** Badges about the contribution history, as opposed to one benchmark. */
-	const HISTORY_BADGES = array( 'full', 'score', 'human' );
-
 	const BENCHMARKS = array( 'attribution', 'provenance', 'citations', 'authorisation', 'disclosure', 'reproducibility', 'tamper', 'uncertainty' );
 
 	const STATUSES = array( 'Certified', 'Needs review', 'Draft', 'Not enough evidence' );
@@ -82,28 +79,6 @@ class Client {
 	 */
 	public static function get_report( $repository ) {
 		return self::get( 'api/audit/' . strtolower( $repository ) );
-	}
-
-	/**
-	 * Gets a badge image.
-	 *
-	 * @param string $repository owner/repo, from parse_repository().
-	 * @param string $badge      One of HISTORY_BADGES or BENCHMARKS.
-	 * @param string $theme      light or dark.
-	 * @return array|WP_Error Fields: svg, label, width, height.
-	 */
-	public static function get_badge( $repository, $badge = 'full', $theme = 'light' ) {
-		$path  = 'badge/' . strtolower( $repository );
-		$query = array();
-		if ( in_array( $badge, self::BENCHMARKS, true ) ) {
-			$path .= '/' . $badge;
-		} elseif ( in_array( $badge, array( 'score', 'human' ), true ) ) {
-			$query['show'] = $badge;
-		}
-		if ( 'dark' === $theme ) {
-			$query['theme'] = 'dark';
-		}
-		return self::get( add_query_arg( $query, $path . '.svg' ) );
 	}
 
 	/**
@@ -175,11 +150,7 @@ class Client {
 		$data   = null;
 		$code   = 404 === $status ? 'kobi_ai_not_found' : 'kobi_ai_unavailable';
 		if ( 200 === $status ) {
-			$data = 0 === strpos( $path, 'badge/' ) ? self::parse_badge( $body ) : self::parse_report( $body );
-			if ( is_string( $data ) ) {
-				$code = $data;
-				$data = null;
-			}
+			$data = self::parse_report( $body );
 		}
 
 		$key = self::cache_key( $path );
@@ -213,13 +184,13 @@ class Client {
 	}
 
 	/**
-	 * Transient name for a resource.
+	 * Transient name for a resource. A new version may keep other fields, so it does not read older entries.
 	 *
 	 * @param string $path Service path.
 	 * @return string
 	 */
 	private static function cache_key( $path ) {
-		return self::PREFIX . md5( self::service_url() . '|' . $path . '|' . get_option( self::EPOCH_OPTION, 0 ) );
+		return self::PREFIX . md5( VERSION . '|' . self::service_url() . '|' . $path . '|' . get_option( self::EPOCH_OPTION, 0 ) );
 	}
 
 	/**
@@ -253,33 +224,38 @@ class Client {
 			'score'       => self::number_or_null( $json['score'] ?? null, 10 ),
 			'human_share' => self::number_or_null( $json['humanShare'] ?? null, 1 ),
 			'counts'      => $counts,
+			'benchmarks'  => self::parse_benchmarks( $json['benchmarks'] ?? null ),
 		);
 	}
 
 	/**
-	 * Checks a badge image and reads its label and size.
+	 * Checks the benchmark results of an audit.
 	 *
-	 * @param string $body Response body.
-	 * @return array|string|null An error code when Kobi drew an error, or null when the body is not a badge.
+	 * @param mixed $items Benchmarks from the response.
+	 * @return array By ID. Fields: state, cases, self_reported, and results as pairs of metric and value.
 	 */
-	private static function parse_badge( $body ) {
-		if ( ! preg_match( '~^<svg [^>]*?width="(\d+)" height="(\d+)"[^>]*><title>([^<]*)</title>.*</svg>\s*$~s', $body, $match ) ) {
-			return null;
+	private static function parse_benchmarks( $items ) {
+		$benchmarks = array();
+		foreach ( is_array( $items ) ? $items : array() as $item ) {
+			$id = is_array( $item ) ? $item['id'] ?? null : null;
+			if ( ! in_array( $id, self::BENCHMARKS, true ) ) {
+				continue;
+			}
+			$results = array();
+			foreach ( is_array( $item['results'] ?? null ) ? $item['results'] : array() as $result ) {
+				if ( is_string( $result['metric'] ?? null ) && is_string( $result['display'] ?? null ) ) {
+					$results[] = array( sanitize_text_field( $result['metric'] ), sanitize_text_field( $result['display'] ) );
+				}
+			}
+			$state             = $item['state'] ?? '';
+			$benchmarks[ $id ] = array(
+				'state'         => 'evaluated' === $state && $results ? 'evaluated' : ( 'invalid' === $state ? 'invalid' : 'none' ),
+				'cases'         => is_int( $item['cases'] ?? null ) ? absint( $item['cases'] ) : 0,
+				'self_reported' => 'commit history' !== ( $item['source'] ?? '' ),
+				'results'       => $results,
+			);
 		}
-		$label = sanitize_text_field( html_entity_decode( $match[3], ENT_QUOTES, 'UTF-8' ) );
-		// Badges never fail with an HTTP error, because README image proxies would show a broken image.
-		if ( 0 === strpos( $label, 'Kobi: Repository not found.' ) ) {
-			return 'kobi_ai_not_found';
-		}
-		if ( false !== strpos( $label, 'No certificate issued' ) ) {
-			return 'kobi_ai_unavailable';
-		}
-		return array(
-			'svg'    => $body,
-			'label'  => $label,
-			'width'  => (int) $match[1],
-			'height' => (int) $match[2],
-		);
+		return $benchmarks;
 	}
 
 	/**

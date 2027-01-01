@@ -106,9 +106,9 @@ class Post_Facts {
 		$certified = $ai_use && $sources;
 
 		$facts = array(
-			'record'  => array( __( 'Content record', 'kobi-ai' ), $certified ? __( 'Certified', 'kobi-ai' ) : __( 'Needs review', 'kobi-ai' ) ),
-			'ai'      => array( __( 'AI use, per author', 'kobi-ai' ), self::ai_uses()[ $ai_use ] ),
-			'sources' => array( __( 'Sources linked', 'kobi-ai' ), number_format_i18n( $sources ) ),
+			'record'  => array( __( 'Record', 'kobi-ai' ), $certified ? __( 'Certified', 'kobi-ai' ) : __( 'Needs review', 'kobi-ai' ), __( 'Certified when the author has stated the AI use and linked a source', 'kobi-ai' ) ),
+			'ai'      => array( __( 'AI use', 'kobi-ai' ), self::ai_uses()[ $ai_use ], __( 'As stated by the author', 'kobi-ai' ) ),
+			'sources' => array( __( 'Sources', 'kobi-ai' ), number_format_i18n( $sources ), __( 'Pages on other sites that this post links to', 'kobi-ai' ) ),
 			'date'    => array( $updated ? __( 'Updated', 'kobi-ai' ) : __( 'Published', 'kobi-ai' ), $updated ? get_the_modified_date( '', $post ) : get_the_date( '', $post ) ),
 		);
 		$shown = array(
@@ -119,19 +119,9 @@ class Post_Facts {
 		);
 		$shown = $shown[ $kind ] ?? array( 'record', 'ai', 'sources' );
 
-		$html = '';
-		foreach ( $shown as $name ) {
-			$html .= sprintf( '<div><dt>%s</dt><dd>%s</dd></div>', esc_html( $facts[ $name ][0] ), esc_html( $facts[ $name ][1] ) );
-		}
-		// Kobi's own badges use yellow and the graduation cap in the same way.
-		$review = in_array( 'record', $shown, true ) && ! $certified;
-		return sprintf(
-			'<div class="kobi-ai-pill%s" role="group" aria-label="%s"><img src="%s" alt="" width="40" height="40"><dl>%s</dl></div>',
-			$review ? ' kobi-ai-pill--review' : '',
-			esc_attr__( 'Kobi: about this post', 'kobi-ai' ),
-			esc_url( plugins_url( $review ? 'assets/mascot.svg' : 'assets/logo.svg', PLUGIN_FILE ) ),
-			$html
-		);
+		// Kobi uses yellow in the same way for repositories.
+		$colour = in_array( 'record', $shown, true ) && ! $certified ? 'review' : 'light';
+		return Renderer::pill( array_map( static fn( $name ) => $facts[ $name ], $shown ), $colour );
 	}
 
 	/**

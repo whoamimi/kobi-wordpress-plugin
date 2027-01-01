@@ -279,7 +279,7 @@ class Settings {
 				<h2><?php esc_html_e( 'Preview', 'kobi-ai' ); ?></h2>
 				<?php
 				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Renderer returns escaped HTML.
-				echo Renderer::render( array( 'display' => 'card' ) );
+				echo '<p>' . Renderer::render( array() ) . '</p>' . Renderer::render( array( 'display' => 'card' ) );
 				?>
 			<?php endif; ?>
 			<h2><?php esc_html_e( 'Cached results', 'kobi-ai' ); ?></h2>
@@ -287,7 +287,7 @@ class Settings {
 				<input type="hidden" name="action" value="<?php echo esc_attr( self::CLEAR_ACTION ); ?>">
 				<?php
 				wp_nonce_field( self::CLEAR_ACTION );
-				submit_button( __( 'Clear cached results', 'kobi-ai' ), 'secondary', 'submit', false );
+				submit_button( __( 'Clear cached results', 'kobi-ai' ), 'secondary', 'kobi-ai-clear', false );
 				?>
 			</form>
 		</div>

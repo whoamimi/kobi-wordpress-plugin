@@ -23,11 +23,11 @@ class Plugin_Test extends WP_UnitTestCase {
 	private $requests = array();
 
 	/**
-	 * Next answers: status and body for audits and badges.
+	 * Next answer: status and body, or null for a timeout.
 	 *
-	 * @var array
+	 * @var array|null
 	 */
-	private $answers;
+	private $answer;
 
 	/**
 	 * Replaces the network.
@@ -35,10 +35,7 @@ class Plugin_Test extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 		Post_Facts::register(); // Older test libraries unregister meta after each test.
-		$this->answers = array(
-			'audit' => array( 200, wp_json_encode( self::audit() ) ),
-			'badge' => array( 200, self::svg( 'Kobi: Certified. Reliability 8.7 of 10. 86% human, 14% AI.' ) ),
-		);
+		$this->answer = array( 200, wp_json_encode( self::audit() ) );
 		add_filter( 'pre_http_request', array( $this, 'respond' ), 10, 3 );
 	}
 
@@ -52,7 +49,7 @@ class Plugin_Test extends WP_UnitTestCase {
 	 */
 	public function respond( $response, $args, $url ) {
 		$this->requests[ $url ] = $args;
-		$answer                 = $this->answers[ strpos( $url, '/badge/' ) ? 'badge' : 'audit' ];
+		$answer                 = $this->answer;
 		return $answer ? array(
 			'headers'  => array(),
 			'body'     => $answer[1],
@@ -87,19 +84,47 @@ class Plugin_Test extends WP_UnitTestCase {
 					'ai'       => 3,
 					'unknown'  => 0,
 				),
+				'benchmarks'  => array(
+					self::benchmark( 'citations', array( 'Precision' => '80%', 'Recall' => '66.7%' ) ), // phpcs:ignore WordPress.Arrays
+					self::benchmark( 'authorisation', array( 'Violation rate' => '2.5%' ), 'commit history' ),
+					array(
+						'id'      => 'tamper',
+						'state'   => 'invalid',
+						'results' => array(),
+					),
+					array(
+						'id'      => 'disclosure',
+						'state'   => 'not evaluated',
+						'results' => array(),
+					),
+					array( 'id' => 'other' ),
+					'nonsense',
+				),
 			),
 			$changes
 		);
 	}
 
 	/**
-	 * A Kobi badge.
+	 * An evaluated benchmark of a Kobi audit.
 	 *
-	 * @param string $label Title of the image.
-	 * @return string
+	 * @param string $id      Benchmark.
+	 * @param array  $results Values by metric.
+	 * @param string $source  Where the cases come from.
+	 * @return array
 	 */
-	private static function svg( $label ) {
-		return '<svg xmlns="http://www.w3.org/2000/svg" width="350" height="65" viewBox="0 0 350 65" role="img" aria-label="' . $label . '"><title>' . $label . '</title><rect/></svg>';
+	private static function benchmark( $id, $results, $source = 'repository cases' ) {
+		$list = array();
+		foreach ( $results as $metric => $display ) {
+			$list[] = compact( 'metric', 'display' );
+		}
+		return array(
+			'id'      => $id,
+			'state'   => 'evaluated',
+			'source'  => $source,
+			'cases'   => 40,
+			'results' => $list,
+		);
 	}
 
 	/**
@@ -163,38 +188,75 @@ class Plugin_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The badge is embedded, unlinked unless asked, and fetched once.
+	 * Text that a reader sees in the output of a shortcode.
+	 *
+	 * @param string $options Shortcode attributes.
+	 * @return string
+	 */
+	private static function badge_text( $options ) {
+		return trim( wp_strip_all_tags( do_shortcode( "[kobi_certificate repository='o/r' $options]" ) ) );
+	}
+
+	/**
+	 * The badge is small inline text, unlinked unless asked, and fetched once.
 	 */
 	public function test_badge_shortcode() {
 		$html = do_shortcode( '[kobi_certificate repository="octo/repo"]' );
-		$this->assertStringContainsString( 'src="data:image/svg+xml,%3Csvg', $html );
-		$this->assertStringContainsString( 'alt="Kobi: Certified. Reliability 8.7 of 10. 86% human, 14% AI."', $html );
-		$this->assertStringContainsString( 'width="350" height="65"', $html );
+		$this->assertStringStartsWith( '<span class="wp-block-kobi-ai-certificate"><span class="kobi-ai-pill kobi-ai-pill--light"><img ', $html );
+		$this->assertSame( 'Certified Score 8.7 Human 86%', trim( wp_strip_all_tags( $html ) ) );
+		$this->assertDoesNotMatchRegularExpression( '~<(div|p|dl)\b~', $html ); // These would end the paragraph around it.
 		$this->assertStringNotContainsString( '<a ', $html );
 		$this->assertStringNotContainsString( 'vercel.app', $html );
 		$this->assertTrue( wp_style_is( Renderer::STYLE ) );
 
-		$html = do_shortcode( '[kobi_certificate repository="Octo/Repo" link="yes"]' );
-		$this->assertStringContainsString( '<a href="https://kobi-github-app.vercel.app/c/Octo/Repo">', $html );
-		$this->assertSame( array( 'https://kobi-github-app.vercel.app/badge/octo/repo.svg' ), array_keys( $this->requests ) );
+		$html = do_shortcode( '[kobi_certificate repository="Octo/Repo" link="yes" badge="tamper"]' );
+		$this->assertStringContainsString( '<a class="kobi-ai-link" href="https://kobi-github-app.vercel.app/c/Octo/Repo">', $html );
+		$this->assertSame( array( 'https://kobi-github-app.vercel.app/api/audit/octo/repo' ), array_keys( $this->requests ) );
 		$this->assertStringNotContainsString( 'example.org', reset( $this->requests )['user-agent'] );
 	}
 
 	/**
-	 * Options reach the badge address, and unknown ones do not.
+	 * Each kind of badge shows its own results, and an unknown one falls back to the default.
 	 */
-	public function test_badge_options() {
-		do_shortcode( '[kobi_certificate repository="o/r" badge="human" theme="dark"]' );
-		do_shortcode( '[kobi_certificate repository="o/r" badge="tamper"]' );
-		do_shortcode( '[kobi_certificate repository="o/r" badge="../../evil" theme="x"]' );
-		$this->assertSame(
-			array(
-				'https://kobi-github-app.vercel.app/badge/o/r.svg?show=human&theme=dark',
-				'https://kobi-github-app.vercel.app/badge/o/r/tamper.svg',
-				'https://kobi-github-app.vercel.app/badge/o/r.svg',
-			),
-			array_keys( $this->requests )
+	public function test_badge_kinds() {
+		$expected = array(
+			'full'          => 'Certified Score 8.7 Human 86%',
+			'score'         => 'Score 8.7',
+			'human'         => 'Human 86%',
+			'citations'     => 'Citation integrity Precision 80% Recall 66.7% self-reported',
+			'authorisation' => 'Agent authorisation Violation rate 2.5%',
+			'tamper'        => 'Tamper awareness Invalid data',
+			'disclosure'    => 'Disclosure accuracy Not evaluated',
+			'uncertainty'   => 'Epistemic uncertainty Not evaluated',
+			'../../evil'    => 'Certified Score 8.7 Human 86%',
 		);
+		foreach ( $expected as $kind => $text ) {
+			$this->assertSame( $text, self::badge_text( "badge='$kind'" ) );
+		}
+		foreach ( Client::BENCHMARKS as $kind ) {
+			$this->assertNotSame( $expected['full'], self::badge_text( "badge='$kind'" ), $kind );
+		}
+		$this->assertStringContainsString( 'title="40 cases"', do_shortcode( '[kobi_certificate repository="o/r" badge="citations"]' ) );
+		$this->assertCount( 1, $this->requests );
+	}
+
+	/**
+	 * Colours follow the result, and the theme applies to good results only.
+	 */
+	public function test_badge_colours() {
+		$colour = static function ( $options ) {
+			preg_match( '~kobi-ai-pill--(\w+)~', do_shortcode( "[kobi_certificate repository='o/r' $options]" ), $match );
+			return $match[1];
+		};
+		$this->assertSame( 'light', $colour( 'theme="x"' ) );
+		$this->assertSame( 'dark', $colour( 'theme="dark"' ) );
+		$this->assertSame( 'dark', $colour( 'theme="dark" badge="citations"' ) );
+		$this->assertSame( 'draft', $colour( 'theme="dark" badge="disclosure"' ) );
+		foreach ( array( 'Needs review' => 'review', 'Draft' => 'draft', 'Not enough evidence' => 'draft' ) as $status => $expected ) { // phpcs:ignore
+			$this->answer[1] = wp_json_encode( self::audit( array( 'status' => $status ) ) );
+			Client::clear_cache();
+			$this->assertSame( $expected, $colour( 'theme="dark"' ) );
+		}
 	}
 
 	/**
@@ -222,7 +284,7 @@ class Plugin_Test extends WP_UnitTestCase {
 	 * Missing figures are named, and hostile text is not trusted.
 	 */
 	public function test_card_with_odd_audit() {
-		$this->answers['audit'][1] = wp_json_encode(
+		$this->answer[1] = wp_json_encode(
 			self::audit(
 				array(
 					'status'      => 'Not enough evidence',
@@ -231,6 +293,7 @@ class Plugin_Test extends WP_UnitTestCase {
 					'certificate' => '<script>alert(1)</script>"',
 					'confidence'  => array(),
 					'counts'      => array( 'human' => 'x' ),
+					'benchmarks'  => array( self::benchmark( 'citations', array( '<script>x</script>"Precision' => '<img src=x>80%' ) ) ),
 				)
 			)
 		);
@@ -239,25 +302,29 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'No score', $html );
 		$this->assertStringContainsString( 'Not enough evidence for a split', $html );
 		$this->assertStringNotContainsString( '<script', $html );
+
+		$this->assertSame( 'Not enough evidence Score n/a Human n/a', self::badge_text( '' ) );
+		$html = do_shortcode( '[kobi_certificate repository="octo/repo" badge="citations"]' );
+		$this->assertStringContainsString( '&quot;Precision <b>80%</b>', $html );
+		$this->assertStringNotContainsString( '<script', $html );
 	}
 
 	/**
 	 * Only authors see why nothing is shown.
 	 *
 	 * @dataProvider failures
-	 * @param array|null $audit   Audit answer.
-	 * @param array|null $badge   Badge answer.
+	 * @param array|null $answer  Answer from Kobi.
 	 * @param string     $message Part of the message.
 	 */
-	public function test_failures( $audit, $badge, $message ) {
-		$this->answers = compact( 'audit', 'badge' );
+	public function test_failures( $answer, $message ) {
+		$this->answer = $answer;
 		foreach ( array( 'card', 'badge' ) as $display ) {
 			wp_set_current_user( 0 );
 			$this->assertSame( '', do_shortcode( "[kobi_certificate repository='o/r' display='$display']" ) );
 			$this->sign_in( 'contributor' );
 			$this->assertStringContainsString( $message, do_shortcode( "[kobi_certificate repository='o/r' display='$display']" ) );
 		}
-		$this->assertCount( 2, $this->requests );
+		$this->assertCount( 1, $this->requests );
 	}
 
 	/**
@@ -267,10 +334,10 @@ class Plugin_Test extends WP_UnitTestCase {
 	 */
 	public static function failures() {
 		return array(
-			'missing repository' => array( array( 404, '{"error":"Repository not found"}' ), array( 200, self::svg( 'Kobi: Repository not found. No certificate issued' ) ), 'could not find' ),
-			'rate limit'         => array( array( 503, '{}' ), array( 200, self::svg( 'Kobi: GitHub rate limit reached. No certificate issued' ) ), 'no answer' ),
-			'timeout'            => array( null, null, 'no answer' ),
-			'not Kobi'           => array( array( 200, '<html>' ), array( 200, '<html>' ), 'no answer' ),
+			'missing repository' => array( array( 404, '{"error":"Repository not found"}' ), 'could not find' ),
+			'rate limit'         => array( array( 503, '{}' ), 'no answer' ),
+			'timeout'            => array( null, 'no answer' ),
+			'not Kobi'           => array( array( 200, '<html>' ), 'no answer' ),
 		);
 	}
 
@@ -278,7 +345,7 @@ class Plugin_Test extends WP_UnitTestCase {
 	 * Visitors get the old copy while WP-Cron fetches a new one.
 	 */
 	public function test_stale_results_refresh_in_background() {
-		$path = 'badge/o/r.svg';
+		$path = 'api/audit/o/r';
 		$show = function () {
 			return do_shortcode( '[kobi_certificate repository="o/r"]' );
 		};
@@ -286,22 +353,22 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->assertFalse( wp_next_scheduled( Client::REFRESH_HOOK, array( $path ) ) );
 
 		$this->age_cache();
-		$this->requests            = array();
-		$this->answers['badge'][1] = self::svg( 'Kobi: Draft. New' );
+		$this->requests  = array();
+		$this->answer[1] = wp_json_encode( self::audit( array( 'status' => 'Draft' ) ) );
 		$this->assertStringContainsString( 'Certified', $show() );
 		$this->assertSame( array(), $this->requests );
 		$this->assertIsInt( wp_next_scheduled( Client::REFRESH_HOOK, array( $path ) ) );
 
 		do_action( Client::REFRESH_HOOK, $path );
-		$this->assertStringContainsString( 'Draft. New', $show() );
+		$this->assertStringContainsString( 'Draft', $show() );
 
 		// An outage keeps the last result.
-		$this->answers['badge'] = null;
+		$this->answer = null;
 		do_action( Client::REFRESH_HOOK, $path );
-		$this->assertStringContainsString( 'Draft. New', $show() );
+		$this->assertStringContainsString( 'Draft', $show() );
 
 		// A repository that is gone, or now private, does not.
-		$this->answers['badge'] = array( 200, self::svg( 'Kobi: Repository not found. No certificate issued' ) );
+		$this->answer = array( 404, '{}' );
 		do_action( Client::REFRESH_HOOK, $path );
 		$this->assertSame( '', $show() );
 	}
@@ -330,7 +397,7 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->sign_in( 'author' );
 		$response = rest_do_request( $request );
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertStringContainsString( 'kobi-ai-badge', $response->get_data()['rendered'] );
+		$this->assertStringContainsString( 'kobi-ai-pill', $response->get_data()['rendered'] );
 	}
 
 	/**
@@ -360,7 +427,7 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->assertNotEmpty( get_settings_errors( Settings::OPTION ) );
 
 		do_shortcode( '[kobi_certificate]' );
-		$this->assertArrayHasKey( 'https://kobi-github-app.vercel.app/badge/octo/default.svg', $this->requests );
+		$this->assertArrayHasKey( 'https://kobi-github-app.vercel.app/api/audit/octo/default', $this->requests );
 	}
 
 	/**
@@ -401,7 +468,7 @@ class Plugin_Test extends WP_UnitTestCase {
 
 		$html = $this->view_post( $on );
 		$this->assertStringStartsWith( '<p>Hello.</p>', $html );
-		$this->assertSame( 1, substr_count( $html, 'kobi-ai-badge' ) );
+		$this->assertSame( 1, substr_count( $html, 'class="kobi-ai-pill ' ) );
 		$this->assertStringNotContainsString( '<a ', $html );
 
 		$html = $this->view_post(
@@ -411,11 +478,11 @@ class Plugin_Test extends WP_UnitTestCase {
 				'auto_display'  => 'card',
 			)
 		);
-		$this->assertStringStartsWith( '<div class="wp-block-kobi-ai-certificate"><div class="kobi-ai-card">', $html );
+		$this->assertStringStartsWith( '<div class="kobi-ai-auto"><div class="wp-block-kobi-ai-certificate"><div class="kobi-ai-card">', $html );
 		$this->assertStringNotContainsString( 'Kobi', get_the_excerpt() );
 
-		$this->assertSame( 1, substr_count( $this->view_post( $on, '[kobi_certificate]' ), 'kobi-ai-badge' ) );
-		$this->assertSame( 1, substr_count( $this->view_post( $on, '<!-- wp:kobi-ai/certificate /-->' ), 'kobi-ai-badge' ) );
+		$this->assertSame( 1, substr_count( $this->view_post( $on, '[kobi_certificate]' ), 'class="kobi-ai-pill ' ) );
+		$this->assertSame( 1, substr_count( $this->view_post( $on, '<!-- wp:kobi-ai/certificate /-->' ), 'class="kobi-ai-pill ' ) );
 
 		$this->view_post( $on );
 		$this->go_to( home_url( '/' ) );
@@ -432,24 +499,24 @@ class Plugin_Test extends WP_UnitTestCase {
 			'auto_pill'     => 'facts',
 		);
 		$html = $this->view_post( $on, '<a href="https://a.example/x">1</a>' );
-		$this->assertStringStartsWith( '<div class="wp-block-kobi-ai-certificate"><div class="kobi-ai-pill"', $html );
-		$this->assertStringContainsString( '<dt>AI use, per author</dt><dd>Not stated</dd>', $html );
-		$this->assertStringContainsString( '<dt>Sources linked</dt><dd>1</dd>', $html );
-		$this->assertStringContainsString( '<dt>Published</dt>', $html );
+		$this->assertStringStartsWith( '<div class="kobi-ai-auto"><span class="wp-block-kobi-ai-certificate"><span class="kobi-ai-pill ', $html );
+		$this->assertStringContainsString( 'AI use <b>Not stated</b>', $html );
+		$this->assertStringContainsString( 'Sources <b>1</b>', $html );
+		$this->assertStringContainsString( 'Published <b>', $html );
 
 		update_post_meta( get_the_ID(), Post_Facts::AI_META, 'assisted' );
-		$this->assertStringContainsString( '<dd>Assisted</dd>', do_shortcode( '[kobi_certificate display="post"]' ) );
+		$this->assertStringContainsString( '<b>Assisted</b>', do_shortcode( '[kobi_certificate display="post"]' ) );
 		update_post_meta( get_the_ID(), Post_Facts::AI_META, '<b>bad' );
-		$this->assertStringContainsString( '<dd>Not stated</dd>', do_shortcode( '[kobi_certificate display="post"]' ) );
+		$this->assertStringContainsString( '<b>Not stated</b>', do_shortcode( '[kobi_certificate display="post"]' ) );
 
 		foreach ( array( '[kobi_certificate display="post"]', '<!-- wp:kobi-ai/certificate {"display":"post"} /-->' ) as $own ) {
-			$this->assertSame( 1, substr_count( $this->view_post( $on, $own ), 'role="group"' ) );
+			$this->assertSame( 1, substr_count( $this->view_post( $on, $own ), 'kobi-ai-pill__item" title="As stated' ) );
 		}
 		$this->assertCount( 0, $this->requests );
 
 		$html = $this->view_post( $on, '[kobi_certificate repository="o/r"]' );
-		$this->assertStringContainsString( 'kobi-ai-pill', $html );
-		$this->assertStringContainsString( 'kobi-ai-badge', $html );
+		$this->assertStringContainsString( 'AI use <b>', $html );
+		$this->assertStringContainsString( 'Score <b>8.7</b>', $html );
 	}
 
 	/**
@@ -468,7 +535,7 @@ class Plugin_Test extends WP_UnitTestCase {
 			$this->view_post( array(), $content );
 			update_post_meta( get_the_ID(), Post_Facts::AI_META, $ai_use );
 			$html = do_shortcode( '[kobi_certificate display="post"]' );
-			$this->assertStringContainsString( "<dt>Content record</dt><dd>$status</dd>", $html );
+			$this->assertStringContainsString( "Record <b>$status</b>", $html );
 			$this->assertSame( 'Certified' !== $status, strpos( $html, 'kobi-ai-pill--review' ) !== false );
 		}
 	}
@@ -488,8 +555,8 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->view_post( array() );
 		foreach ( $expected as $kind => $count ) {
 			$html = do_shortcode( "[kobi_certificate display='post' pill='$kind']" );
-			$this->assertSame( $count, substr_count( $html, '<dt>' ), $kind );
-			$this->assertSame( in_array( $kind, array( 'certified', 'unknown' ), true ), strpos( $html, 'Content record' ) !== false, $kind );
+			$this->assertSame( $count, substr_count( $html, '"kobi-ai-pill__item"' ), $kind );
+			$this->assertSame( in_array( $kind, array( 'certified', 'unknown' ), true ), strpos( $html, 'Record <b>' ) !== false, $kind );
 		}
 		$block = wp_json_file_decode( dirname( __DIR__ ) . '/blocks/certificate/block.json', array( 'associative' => true ) );
 		$this->assertSame( array_keys( Post_Facts::pills() ), $block['attributes']['pill']['enum'] );
@@ -503,7 +570,7 @@ class Plugin_Test extends WP_UnitTestCase {
 		$id = self::factory()->post->create( array( 'post_date' => '2026-01-01 10:00:00' ) );
 		$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => '2026-03-01 10:00:00', 'post_modified' => '2026-03-01 10:00:00' ), array( 'ID' => $id ) ); // phpcs:ignore
 		clean_post_cache( $id );
-		$this->assertStringContainsString( '<dt>Updated</dt><dd>March 1, 2026</dd>', Post_Facts::pill( get_post( $id ), 'date' ) );
+		$this->assertStringContainsString( 'Updated <b>March 1, 2026</b>', Post_Facts::pill( get_post( $id ), 'date' ) );
 	}
 
 	/**
