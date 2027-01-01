@@ -1,7 +1,8 @@
 name: Release
 
 # Publishes the version in readme.txt when it reaches main. A version that is already out is left alone, so this can
-# run on every push. Run it by hand to retry, or to send the current version to WordPress.org after adding the secrets.
+# run on every push. Changed images in .wordpress-org are still sent to WordPress.org. Run it by hand to retry, or to
+# send the current version to WordPress.org after adding the secrets.
 on:
   push:
     branches: [main]
