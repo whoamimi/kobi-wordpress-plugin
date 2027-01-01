@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Kobi AI
  * Plugin URI:        https://github.com/whoamimi/kobi-wordpress-plugin
- * Description:       Tiny README-style badges for your posts: AI use, sources and certification, or the Kobi results of a GitHub repository.
+ * Description:       Small certification pills for your posts: AI use, sources and certification, or the Kobi results of a GitHub repository.
  * Version:           1.3.0
  * Requires at least: 6.3
  * Requires PHP:      7.4

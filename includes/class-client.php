@@ -215,6 +215,13 @@ class Client {
 			$count           = $json['counts'][ $kind ] ?? 0;
 			$counts[ $kind ] = is_numeric( $count ) ? absint( $count ) : 0;
 		}
+
+		// The range allows for commits that nobody can be named for. Older services give one figure.
+		$share = self::number_or_null( $json['humanShare'] ?? null, 1 );
+		$range = array();
+		foreach ( array( 'low', 'high' ) as $end ) {
+			$range[] = self::number_or_null( $json['humanShareRange'][ $end ] ?? null, 1 ) ?? $share;
+		}
 		return array(
 			'repository'  => $repository,
 			'issued'      => $issued,
@@ -222,7 +229,8 @@ class Client {
 			'status'      => $json['status'],
 			'confidence'  => in_array( $json['confidence'] ?? null, array( 'High', 'Medium', 'Low' ), true ) ? $json['confidence'] : 'Low',
 			'score'       => self::number_or_null( $json['score'] ?? null, 10 ),
-			'human_share' => self::number_or_null( $json['humanShare'] ?? null, 1 ),
+			'human_share' => $share,
+			'human_range' => $range,
 			'counts'      => $counts,
 			'benchmarks'  => self::parse_benchmarks( $json['benchmarks'] ?? null ),
 		);

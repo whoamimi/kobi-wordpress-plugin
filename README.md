@@ -1,6 +1,6 @@
 # Kobi AI for WordPress
 
-A [WordPress plugin](https://wordpress.org/plugins/kobi-ai/) that adds tiny README-style badges to posts: a post's AI use, sources and certification, or the [Kobi](https://kobi-github-app.vercel.app/) results of a GitHub repository. Badges take their font and size from the text around them. The Kobi service lives in [kobi-github-app](https://github.com/whoamimi/kobi-github-app).
+A [WordPress plugin](https://wordpress.org/plugins/kobi-ai/) that adds small certification pills to posts: a post's AI use, sources and certification, or the [Kobi](https://kobi-github-app.vercel.app/) results of a GitHub repository. Badges take their font and size from the text around them. The Kobi service lives in [kobi-github-app](https://github.com/whoamimi/kobi-github-app).
 
 [![Demo: turn on the badge for posts, state a post's AI use, add repository badges, and see them in headings, sentences, lists and on a phone](docs/demo.gif)](docs/demo.mp4)
 
@@ -40,9 +40,9 @@ Add the **Kobi Certificate** block and enter a public repository, such as `owner
 
 | Code | Badge | Shortcode option |
 |---|---|---|
-| KR-FR | Full record: status, score and human share | `badge="full"` (default) |
+| KR-FR | Full record: status, score and declared human share | `badge="full"` (default) |
 | KR-TS | Traceability score | `badge="score"` |
-| KR-HS | Human share | `badge="human"` |
+| KR-HS | Declared human share | `badge="human"` |
 | KB-CA | Contribution attribution | `badge="attribution"` |
 | KB-PP | Provenance preservation | `badge="provenance"` |
 | KB-CI | Citation integrity | `badge="citations"` |
@@ -58,7 +58,7 @@ The plugin does not have the file badge (KR-FS) or the signed certificate badges
 
 ### Size
 
-A badge is 20 pixels high in 16-pixel text and scales with the text around it, from 10 to 16 pixels of text size. In a narrow column its facts wrap. To place one in a sentence, heading, list or table, use the shortcode:
+A badge has the design of the pill in [kobi-vitepress-plugin](https://github.com/whoamimi/kobi-vitepress-plugin). Its text is half the size of the text around it, from 8 to 13 pixels, so it is 38 pixels high in 16-pixel text. In a narrow column its facts wrap. To place one in a sentence, heading, list or table, use the shortcode:
 
 ```
 Our tool [kobi_certificate repository="owner/repo" badge="score"] is open source.

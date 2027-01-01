@@ -151,75 +151,98 @@ class Renderer {
 	 * @return string
 	 */
 	private static function badge( $report, $kind, $theme, $link ) {
-		$theme = 'dark' === $theme ? 'dark' : 'light';
 		if ( in_array( $kind, Client::BENCHMARKS, true ) ) {
 			$benchmark = $report['benchmarks'][ $kind ] ?? array( 'state' => 'none' );
-			$items     = array( array( self::benchmarks()[ $kind ], '', $report['repository'] ) );
-			if ( 'evaluated' === $benchmark['state'] ) {
-				/* translators: %s: number of cases. */
-				$cases = sprintf( _n( '%s case', '%s cases', $benchmark['cases'], 'kobi-ai' ), number_format_i18n( $benchmark['cases'] ) );
+			$passed    = 'evaluated' === $benchmark['state'];
+			$items     = array( array( __( 'Kobi benchmark', 'kobi-ai' ), self::benchmarks()[ $kind ], $report['repository'] ) );
+			if ( $passed ) {
 				foreach ( $benchmark['results'] as list( $metric, $value ) ) {
-					$items[] = array( $metric, $value, $cases );
+					$items[] = array( $metric, $value );
 				}
-				if ( $benchmark['self_reported'] ) {
-					$items[] = array( __( 'self-reported', 'kobi-ai' ), '', __( 'Computed by Kobi from cases that the repository supplies', 'kobi-ai' ) );
-				}
+				/* translators: %s: number of cases. */
+				$cases   = sprintf( _n( '%s case', '%s cases', $benchmark['cases'], 'kobi-ai' ), number_format_i18n( $benchmark['cases'] ) );
+				$items[] = $benchmark['self_reported']
+					? array( __( 'Self-reported', 'kobi-ai' ), $cases, __( 'Computed by Kobi from cases that the repository supplies', 'kobi-ai' ) )
+					: array( __( 'Measured', 'kobi-ai' ), $cases, __( 'Measured by Kobi from the commit history', 'kobi-ai' ) );
 			} else {
-				$theme       = 'draft';
-				$items[0][1] = 'invalid' === $benchmark['state'] ? __( 'Invalid data', 'kobi-ai' ) : __( 'Not evaluated', 'kobi-ai' );
+				$items[] = array( __( 'Result', 'kobi-ai' ), 'invalid' === $benchmark['state'] ? __( 'Invalid data', 'kobi-ai' ) : __( 'Not evaluated', 'kobi-ai' ) );
 			}
 		} else {
-			if ( 'Certified' !== $report['status'] ) {
-				$theme = 'Needs review' === $report['status'] ? 'review' : 'draft';
-			}
-			$score = array( __( 'Score', 'kobi-ai' ), null === $report['score'] ? __( 'n/a', 'kobi-ai' ) : number_format_i18n( $report['score'], 1 ), __( 'Traceability of the history, from 0 to 10', 'kobi-ai' ) );
-			/* translators: %d: percentage. */
-			$human = array( __( 'Human', 'kobi-ai' ), null === $report['human_share'] ? __( 'n/a', 'kobi-ai' ) : sprintf( __( '%d%%', 'kobi-ai' ), round( $report['human_share'] * 100 ) ), __( 'Human share of commits, by declared evidence', 'kobi-ai' ) );
-			$items = array( array( '', self::statuses()[ $report['status'] ], $report['repository'] ), $score, $human );
+			$passed = 'Certified' === $report['status'];
+			/* translators: %s: score from 0 to 10. */
+			$score = array( __( 'Traceability', 'kobi-ai' ), null === $report['score'] ? __( 'n/a', 'kobi-ai' ) : sprintf( __( '%s/10', 'kobi-ai' ), number_format_i18n( $report['score'], 1 ) ), __( 'Traceability of the history, from 0 to 10', 'kobi-ai' ) );
+			$human = array( __( 'Human, declared', 'kobi-ai' ), null === $report['human_share'] ? __( 'n/a', 'kobi-ai' ) : self::shares( $report )[0], __( 'Human share of commits, by declared evidence. AI use that nobody recorded appears as human.', 'kobi-ai' ) );
+			$items = array( array( __( 'Kobi record', 'kobi-ai' ), self::statuses()[ $report['status'] ], $report['repository'] ), $score, $human );
 			if ( 'score' === $kind ) {
 				$items = array( $score );
 			} elseif ( 'human' === $kind ) {
 				$items = array( $human );
 			}
 		}
-		$html = self::pill( $items, $theme );
+		$html = self::pill( $items, $passed, $theme );
 		return $link ? sprintf( '<a class="kobi-ai-link" href="%s">%s</a>', esc_url( $link ), $html ) : $html;
 	}
 
 	/**
-	 * A small pill, in the style of the badges in a GitHub README. It is text, so it stays sharp at any size and takes
-	 * its size from the text around it. It is made of inline elements, so it also works in a sentence or a heading.
+	 * A small pill, in the design of the pill in Kobi's VitePress plugin, which is the model for every Kobi pill. It is
+	 * text, so it stays sharp at any size and takes its size from the text around it. It is made of inline elements, so
+	 * it also works in a sentence or a heading.
 	 *
-	 * @param array  $items  Lists of label, value and optional explanation. Labels and values may be empty.
-	 * @param string $colour light, dark, review or draft.
+	 * @param array  $items  Lists of name, value and optional explanation.
+	 * @param bool   $passed Whether the result is there and good enough. If not, the avatar wears its cap.
+	 * @param string $theme  light or dark.
 	 * @return string Escaped HTML.
 	 */
-	public static function pill( $items, $colour ) {
+	public static function pill( $items, $passed = true, $theme = 'light' ) {
+		$theme = 'dark' === $theme ? 'dark' : 'light';
 		$parts = array();
 		foreach ( $items as $item ) {
 			$parts[] = sprintf(
-				'<span class="kobi-ai-pill__item"%s>%s</span>',
+				'<span class="kobi-ai-pill__item"%s><span>%s</span> <b>%s</b></span>',
 				empty( $item[2] ) ? '' : sprintf( ' title="%s"', esc_attr( $item[2] ) ),
-				implode( ' ', array_filter( array( esc_html( $item[0] ), '' === $item[1] ? '' : '<b>' . esc_html( $item[1] ) . '</b>' ) ) )
+				esc_html( $item[0] ),
+				esc_html( $item[1] )
 			);
 		}
 		return sprintf(
-			'<span class="kobi-ai-pill kobi-ai-pill--%s"><img src="%s" alt="%s" width="14" height="14"> <span class="kobi-ai-pill__items">%s</span></span>',
-			esc_attr( $colour ),
-			esc_url( plugins_url( in_array( $colour, array( 'review', 'draft' ), true ) ? 'assets/mascot.svg' : 'assets/logo.svg', PLUGIN_FILE ) ),
+			'<span class="kobi-ai-pill kobi-ai-pill--%s"><img src="%s" alt="%s" width="24" height="24"> <span class="kobi-ai-pill__items">%s</span></span>',
+			$theme,
+			esc_url( plugins_url( 'assets/pill-' . $theme . ( $passed ? '' : '-cap' ) . '.svg', PLUGIN_FILE ) ),
 			esc_attr__( 'Kobi:', 'kobi-ai' ),
 			implode( ' ', $parts ) // The spaces separate the facts in feeds and for screen readers.
 		);
 	}
 
 	/**
-	 * Names of the results that Kobi gives a repository.
+	 * The human and AI shares as text. They are ranges, such as 86-92%, when some commits are unattributed.
+	 *
+	 * @param array $report Report from Client::get_report(), with a human share.
+	 * @return string[]
+	 */
+	private static function shares( $report ) {
+		list( $low, $high ) = array_map(
+			function ( $share ) {
+				return (int) round( $share * 100 );
+			},
+			$report['human_range'] ?? array( $report['human_share'], $report['human_share'] ) // Older cached reports have no range.
+		);
+		$shares             = array();
+		foreach ( array( array( $low, $high ), array( 100 - $high, 100 - $low ) ) as list( $from, $to ) ) {
+			/* translators: %s: percentage, or a range of percentages such as 86-92. */
+			$shares[] = sprintf( __( '%s%%', 'kobi-ai' ), $from === $to ? $to : "$from-$to" );
+		}
+		return $shares;
+	}
+
+	/**
+	 * Names of the results that Kobi gives a repository. The service sends "Certified" for a history that can be
+	 * followed. It is shown as "Traceable", because nobody has approved the content.
 	 *
 	 * @return array
 	 */
 	private static function statuses() {
 		return array(
-			'Certified'           => __( 'Certified', 'kobi-ai' ),
+			'Certified'           => __( 'Traceable', 'kobi-ai' ),
 			'Needs review'        => __( 'Needs review', 'kobi-ai' ),
 			'Draft'               => __( 'Draft', 'kobi-ai' ),
 			'Not enough evidence' => __( 'Not enough evidence', 'kobi-ai' ),
@@ -270,7 +293,7 @@ class Renderer {
 		?>
 		<div class="kobi-ai-card">
 			<div class="kobi-ai-card__head">
-				<img src="<?php echo esc_url( plugins_url( 'assets/mascot.svg', PLUGIN_FILE ) ); ?>" alt="" width="64" height="59">
+				<img src="<?php echo esc_url( plugins_url( 'assets/mascot.svg', PLUGIN_FILE ) ); ?>" alt="" width="59" height="59">
 				<div>
 					<span class="kobi-ai-card__label"><?php esc_html_e( 'Kobi contribution certificate', 'kobi-ai' ); ?></span>
 					<strong class="kobi-ai-card__repository"><?php echo esc_html( $report['repository'] ); ?></strong>
@@ -293,14 +316,14 @@ class Renderer {
 					<span><?php echo esc_html( $confidences[ $report['confidence'] ] ); ?></span>
 				</div>
 				<div class="kobi-ai-card__split">
-					<span class="kobi-ai-card__label"><?php esc_html_e( 'Contribution by commits', 'kobi-ai' ); ?></span>
+					<span class="kobi-ai-card__label"><?php esc_html_e( 'Declared contribution by commits', 'kobi-ai' ); ?></span>
 					<span>
 						<?php
 						if ( null === $share ) {
 							esc_html_e( 'Not enough evidence for a split', 'kobi-ai' );
 						} else {
-							/* translators: 1: human percentage, 2: AI percentage. */
-							echo esc_html( sprintf( __( 'Human %1$d%% · AI %2$d%%', 'kobi-ai' ), $human, 100 - $human ) );
+							/* translators: 1: human percentage, 2: AI percentage. Either may be a range. */
+							echo esc_html( vsprintf( __( 'Human %1$s · AI %2$s', 'kobi-ai' ), self::shares( $report ) ) );
 						}
 						?>
 					</span>

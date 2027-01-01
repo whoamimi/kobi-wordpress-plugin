@@ -1,74 +1,71 @@
 /*
- * The size of a README badge: 20px high in 16px text. It follows the text around it, so it is larger in a heading and
- * smaller in a caption, within limits that keep it readable and small.
+ * The pill of Kobi's VitePress plugin, which is the model for every Kobi pill. Its text is half the size of the text
+ * around it, within limits that keep it readable and small, so it is 38px high in 16px text.
  */
 .kobi-ai-pill {
+	--kobi-ink: #0b1230;
+	--kobi-soft: #46527a;
+	--kobi-line: #1752c9;
+	--kobi-rule: #d3ddf5;
+	--kobi-paper: #fff;
 	box-sizing: border-box;
 	display: inline-flex;
 	align-items: center;
-	max-width: 100%;
-	min-height: 1.82em;
-	padding: 0.1em 0.2em 0.1em 0.4em;
-	border: 1px solid #1752c9;
-	border-radius: 1em;
-	background: #fff;
-	color: #0b1230;
-	font-size: clamp(10px, 0.6875em, 16px);
+	gap: 1em;
+	max-width: calc(100% - 2px);
+	margin: 1px;
+	padding: 0.9em 1.6em 0.9em 1em;
+	border-radius: 5em;
+	outline: 1.5px dashed var(--kobi-line);
+	outline-offset: -0.5em;
+	background: var(--kobi-paper);
+	box-shadow: 0 0 0 1px var(--kobi-rule);
+	color: var(--kobi-ink);
+	font-size: clamp(8px, 0.5em, 13px);
 	font-style: normal;
-	font-weight: 500;
 	letter-spacing: normal;
-	line-height: 1.4;
 	text-align: start;
 	text-transform: none;
 	vertical-align: middle;
 }
 
+.kobi-ai-pill--dark {
+	--kobi-ink: #f2f5ff;
+	--kobi-soft: #a9b6e0;
+	--kobi-line: #4d86ff;
+	--kobi-rule: #24336f;
+	--kobi-paper: #0f1b46;
+}
+
 .kobi-ai-pill > img {
 	flex: none;
-	width: 1.3em;
-	height: 1.3em;
-	margin: 0;
+	width: 3em;
+	height: 3em;
+	margin: -0.25em; /* The picture has an edge of this width around the flower, where the cap sticks out. */
 	border-radius: 0;
 }
 
-/* In a narrow column the facts wrap. Each has a line before it, and the line of the first in a row is cut off. */
 .kobi-ai-pill__items {
 	display: flex;
 	flex-wrap: wrap;
-	overflow: hidden;
+	gap: 0.5em 0;
 }
 
 .kobi-ai-pill__item {
-	margin-inline-start: -1px;
-	padding-inline: 0.45em;
-	border-inline-start: 1px solid rgba(23, 82, 201, 0.45);
+	display: grid;
+	padding-inline: 1em;
+	border-inline-start: 1.5px solid var(--kobi-line);
 }
 
-.kobi-ai-pill b {
+.kobi-ai-pill__item > span {
+	color: var(--kobi-soft);
+	font-weight: 500;
+	line-height: 1.4;
+}
+
+.kobi-ai-pill__item > b {
 	font-weight: 700;
-}
-
-.kobi-ai-pill--dark {
-	border-color: #4d86ff;
-	background: #0f1b46;
-	color: #f2f5ff;
-}
-
-.kobi-ai-pill--review {
-	border-color: #081028;
-	background: #ffd84d;
-	color: #081028;
-}
-
-.kobi-ai-pill--draft {
-	background: #1752c9;
-	color: #f2f6ff;
-}
-
-.kobi-ai-pill--dark .kobi-ai-pill__item,
-.kobi-ai-pill--review .kobi-ai-pill__item,
-.kobi-ai-pill--draft .kobi-ai-pill__item {
-	border-color: currentcolor;
+	line-height: 1.3;
 }
 
 .kobi-ai-link {

@@ -28,9 +28,9 @@
 	);
 
 	const badges = [
-		{ value: 'full', label: __( 'Score and human share', 'kobi-ai' ) },
+		{ value: 'full', label: __( 'Score and declared human share', 'kobi-ai' ) },
 		{ value: 'score', label: __( 'Score only', 'kobi-ai' ) },
-		{ value: 'human', label: __( 'Human share only', 'kobi-ai' ) },
+		{ value: 'human', label: __( 'Declared human share only', 'kobi-ai' ) },
 		{ value: 'attribution', label: __( 'Benchmark: contribution attribution', 'kobi-ai' ) },
 		{ value: 'provenance', label: __( 'Benchmark: provenance preservation', 'kobi-ai' ) },
 		{ value: 'citations', label: __( 'Benchmark: citation integrity', 'kobi-ai' ) },
@@ -140,7 +140,6 @@
 					el( SelectControl, {
 						...sizing,
 						label: __( 'Badge theme', 'kobi-ai' ),
-						help: __( 'Kobi applies the theme to certified repositories and evaluated benchmarks only.', 'kobi-ai' ),
 						value: theme,
 						options: [
 							{ value: 'light', label: __( 'Light', 'kobi-ai' ) },
