@@ -138,7 +138,7 @@ Its settings, each post's statement of AI use, and cached results as transients.
 == Changelog ==
 
 = 1.3.0 =
-* Badges have the same design as the pill in Kobi's VitePress plugin, and take their font and size from the text around them.
+* Badges are now as small as the badges in a GitHub README, and take their font and size from the text around them.
 * Badges are text instead of images, so they stay sharp and can be read by screen readers and translated.
 * Shortcode badges can go inside a sentence, a heading, a list or a table.
 * The block has a font size setting.
