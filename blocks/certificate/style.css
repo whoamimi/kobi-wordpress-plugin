@@ -1,75 +1,88 @@
-.kobi-ai-badge {
-	display: inline-block;
-	max-width: 100%;
-	height: auto;
-	vertical-align: middle;
-}
-
-/* The same shape as the badges that Kobi draws, as text that readers can select, zoom and translate. */
+/*
+ * The size of a README badge: 20px high in 16px text. It follows the text around it, so it is larger in a heading and
+ * smaller in a caption, within limits that keep it readable and small.
+ */
 .kobi-ai-pill {
 	box-sizing: border-box;
 	display: inline-flex;
 	align-items: center;
-	gap: 14px;
 	max-width: 100%;
-	padding: 14px 26px 14px 18px;
-	border-radius: 40px;
-	outline: 1.5px dashed #1752c9;
-	outline-offset: -6px;
+	min-height: 1.82em;
+	padding: 0.1em 0.2em 0.1em 0.4em;
+	border: 1px solid #1752c9;
+	border-radius: 1em;
 	background: #fff;
-	box-shadow: 0 0 0 1px #d3ddf5;
 	color: #0b1230;
+	font-size: clamp(10px, 0.6875em, 16px);
+	font-style: normal;
+	font-weight: 500;
+	letter-spacing: normal;
+	line-height: 1.4;
 	text-align: start;
-}
-
-/* After the base colours: the author has not stated the AI use, or the post links to no sources. */
-.kobi-ai-pill--review {
-	outline-color: #081028;
-	background: #ffd84d;
-	box-shadow: none;
-	color: #081028;
+	text-transform: none;
+	vertical-align: middle;
 }
 
 .kobi-ai-pill > img {
 	flex: none;
-	width: 40px;
-	height: 40px;
+	width: 1.3em;
+	height: 1.3em;
+	margin: 0;
+	border-radius: 0;
 }
 
-.kobi-ai-pill dl {
+/* In a narrow column the facts wrap. Each has a line before it, and the line of the first in a row is cut off. */
+.kobi-ai-pill__items {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px 0;
-	margin: 0;
-	padding: 0;
+	overflow: hidden;
 }
 
-.kobi-ai-pill dl > div {
-	padding-inline: 14px;
-	border-inline-start: 1.5px solid #1752c9;
+.kobi-ai-pill__item {
+	margin-inline-start: -1px;
+	padding-inline: 0.45em;
+	border-inline-start: 1px solid rgba(23, 82, 201, 0.45);
 }
 
-.kobi-ai-pill dt {
-	margin: 0;
-	color: #46527a;
-	font-size: 12px;
-	font-weight: 500;
-	line-height: 1.4;
-}
-
-.kobi-ai-pill dd {
-	margin: 0;
-	font-size: 16px;
+.kobi-ai-pill b {
 	font-weight: 700;
-	line-height: 1.3;
 }
 
-.kobi-ai-pill--review dl > div {
+.kobi-ai-pill--dark {
+	border-color: #4d86ff;
+	background: #0f1b46;
+	color: #f2f5ff;
+}
+
+.kobi-ai-pill--review {
 	border-color: #081028;
+	background: #ffd84d;
+	color: #081028;
 }
 
-.kobi-ai-pill--review dt {
-	color: #3a2d00;
+.kobi-ai-pill--draft {
+	background: #1752c9;
+	color: #f2f6ff;
+}
+
+.kobi-ai-pill--dark .kobi-ai-pill__item,
+.kobi-ai-pill--review .kobi-ai-pill__item,
+.kobi-ai-pill--draft .kobi-ai-pill__item {
+	border-color: currentcolor;
+}
+
+.kobi-ai-link {
+	text-decoration: none;
+}
+
+/* WordPress takes a shortcode on its own line out of its paragraph, so it needs the spacing of one. */
+.entry-content > span.wp-block-kobi-ai-certificate {
+	display: block;
+}
+
+/* Block themes space these themselves. */
+.entry-content:not(.is-layout-constrained, .is-layout-flow) > :is(.kobi-ai-auto, .wp-block-kobi-ai-certificate) {
+	margin-block: 1em;
 }
 
 .wp-block-kobi-ai-certificate.aligncenter {
@@ -218,6 +231,7 @@
 }
 
 .kobi-ai-notice {
+	display: block;
 	padding: 12px 16px;
 	border-inline-start: 4px solid #1752c9;
 	background: #f6f9ff;
@@ -234,37 +248,4 @@
 
 .kobi-ai-repository-form > .components-base-control {
 	width: 100%;
-}
-
-/* Keeps the pill on one line on phones. */
-@media (max-width: 480px) {
-	.kobi-ai-pill {
-		gap: 8px;
-		padding: 14px 16px 14px 14px;
-	}
-
-	.kobi-ai-pill > img {
-		width: 28px;
-		height: 28px;
-	}
-
-	.kobi-ai-pill dl {
-		flex-wrap: nowrap;
-	}
-
-	.kobi-ai-pill dl > div {
-		padding-inline: 8px;
-	}
-
-	.kobi-ai-pill dl > div:last-child {
-		padding-inline-end: 0;
-	}
-
-	.kobi-ai-pill dt {
-		font-size: 11px;
-	}
-
-	.kobi-ai-pill dd {
-		font-size: 13px;
-	}
 }

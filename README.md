@@ -1,8 +1,8 @@
 # Kobi AI for WordPress
 
-A WordPress plugin that shows readers the record behind what they are reading: a post's AI use, sources and date in a pill, or a [Kobi](https://kobi-github-app.vercel.app/) certificate for a GitHub repository. The Kobi service lives in [kobi-github-app](https://github.com/whoamimi/kobi-github-app).
+A [WordPress plugin](https://wordpress.org/plugins/kobi-ai/) that adds tiny README-style badges to posts: a post's AI use, sources and certification, or the [Kobi](https://kobi-github-app.vercel.app/) results of a GitHub repository. Badges take their font and size from the text around them. The Kobi service lives in [kobi-github-app](https://github.com/whoamimi/kobi-github-app).
 
-[![Demo: install the plugin, turn on the reading pill, state a post's AI use, and see the pill on the published post](docs/demo.gif)](docs/demo.mp4)
+[![Demo: turn on the badge for posts, state a post's AI use, add repository badges, and see them in headings, sentences, lists and on a phone](docs/demo.gif)](docs/demo.mp4)
 
 [Watch the demo as a video](docs/demo.mp4), with pause and full screen.
 
@@ -12,15 +12,19 @@ What the plugin does, its settings and its shortcode are described in [readme.tx
 
 You need WordPress 6.3 or later, PHP 7.4 or later, and an administrator account.
 
-1. [Download the plugin](https://github.com/whoamimi/kobi-wordpress-plugin/releases/latest/download/kobi-ai.zip). Keep the file zipped.
-2. In your WordPress dashboard, go to **Plugins > Add New Plugin > Upload Plugin**, choose the file, then select **Install Now** and **Activate**.
-3. Go to **Settings > Kobi AI**, set **Show on all blog posts** to above or below the post, and save. Each post now shows the reading pill.
+1. In your WordPress dashboard, go to **Plugins > Add New Plugin** and search for **Kobi AI**.
+2. Select **Install Now**, then **Activate**. WordPress offers updates from then on.
+3. Go to **Settings > Kobi AI**, set **Show on all blog posts** to above or below the post, and save. Each post now shows a badge about itself, the reading pill.
    **Pill type** sets what it shows.
 4. When you edit a post, state its AI use in the **Kobi AI** panel of the post settings.
 
-### Pill types
+To install from a file instead, [download the ZIP](https://github.com/whoamimi/kobi-wordpress-plugin/releases/latest/download/kobi-ai.zip), keep it zipped, and use **Upload Plugin** on the same screen.
 
-| Type | Shows |
+## Badges
+
+### About a post
+
+| Pill type | Shows |
 |---|---|
 | Certification (default) | "Certified" or "Needs review", AI use, sources |
 | Facts | AI use, sources, date |
@@ -30,13 +34,35 @@ A post's record is certified when its author has stated the AI use and it links 
 
 To use a different type in one post, add the **Kobi Certificate** block, set **Display** to the reading pill, and choose a type.
 
-### Repositories
+### About a GitHub repository
 
-To show a GitHub repository's badge or certificate, add the **Kobi Certificate** block to a post or page and enter a public repository, such as `owner/repo`.
+Add the **Kobi Certificate** block and enter a public repository, such as `owner/repo`. Then choose a badge. The [Kobi badge lookup](https://kobi-github-app.vercel.app/badges) explains each one.
 
-To update, download and upload the plugin again, and choose to replace the current version.
+| Code | Badge | Shortcode option |
+|---|---|---|
+| KR-FR | Full record: status, score and human share | `badge="full"` (default) |
+| KR-TS | Traceability score | `badge="score"` |
+| KR-HS | Human share | `badge="human"` |
+| KB-CA | Contribution attribution | `badge="attribution"` |
+| KB-PP | Provenance preservation | `badge="provenance"` |
+| KB-CI | Citation integrity | `badge="citations"` |
+| KB-AA | Agent authorisation | `badge="authorisation"` |
+| KB-DA | Disclosure accuracy | `badge="disclosure"` |
+| KB-RR | Research reproducibility | `badge="reproducibility"` |
+| KB-TA | Tamper awareness | `badge="tamper"` |
+| KB-EU | Epistemic uncertainty | `badge="uncertainty"` |
 
-If you installed it from GitHub's ZIP of the `main` branch, WordPress adds the new version as a second plugin. Delete the older one first. This also deletes its settings and each post's statement of AI use.
+The plugin does not have the file badge (KR-FS) or the signed certificate badges (KC).
+
+![Every badge, with example values](.wordpress-org/screenshot-2.png)
+
+### Size
+
+A badge is 20 pixels high in 16-pixel text and scales with the text around it, from 10 to 16 pixels of text size. In a narrow column its facts wrap. To place one in a sentence, heading, list or table, use the shortcode:
+
+```
+Our tool [kobi_certificate repository="owner/repo" badge="score"] is open source.
+```
 
 ## Build a release
 
@@ -54,8 +80,8 @@ There is no build step. `.gitattributes` keeps development files out of the ZIP.
 |---|---|
 | `kobi-ai.php` | Plugin header and hooks |
 | `includes/class-client.php` | Requests to Kobi, checks on what it returns, caching |
-| `includes/class-post-facts.php` | The reading pill, and the author's statement of AI use |
-| `includes/class-renderer.php` | Block and shortcode output |
+| `includes/class-post-facts.php` | Facts about a post, and the author's statement of AI use |
+| `includes/class-renderer.php` | Badge and card markup, block and shortcode output |
 | `includes/class-settings.php` | Settings > Kobi AI |
 | `blocks/certificate/` | Block metadata, editor script, styles |
 | `assets/post-panel.js` | AI use panel in the block editor |

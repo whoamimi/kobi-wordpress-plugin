@@ -72,7 +72,8 @@ class Renderer {
 			return '';
 		}
 		wp_enqueue_style( self::STYLE );
-		return sprintf( '<div class="%s">%s</div>', esc_attr( self::CSS_CLASS ), $html );
+		// A span can go inside a sentence or a heading, where a div would break the paragraph.
+		return sprintf( 'card' === $atts['display'] ? '<div class="%s">%s</div>' : '<span class="%s">%s</span>', esc_attr( self::CSS_CLASS ), $html );
 	}
 
 	/**
@@ -108,6 +109,9 @@ class Renderer {
 				'pill'    => Settings::get( 'auto_pill' ),
 			)
 		);
+		if ( $html ) {
+			$html = '<div class="kobi-ai-auto">' . $html . '</div>';
+		}
 		return 'before' === $position ? $html . $content : $content . $html;
 	}
 
@@ -129,36 +133,115 @@ class Renderer {
 			return self::notice( __( 'Enter a GitHub repository, such as owner/repo.', 'kobi-ai' ) );
 		}
 
-		$link = empty( $args['showLink'] ) ? '' : Client::certificate_url( $repository );
-		if ( 'card' === ( $args['display'] ?? '' ) ) {
-			$report = Client::get_report( $repository );
-			return is_wp_error( $report ) ? self::notice( $report->get_error_message() ) : self::card( $report, $link );
+		$link   = empty( $args['showLink'] ) ? '' : Client::certificate_url( $repository );
+		$report = Client::get_report( $repository );
+		if ( is_wp_error( $report ) ) {
+			return self::notice( $report->get_error_message() );
 		}
-		$badge = Client::get_badge( $repository, $args['badge'] ?? 'full', $args['theme'] ?? 'light' );
-		return is_wp_error( $badge ) ? self::notice( $badge->get_error_message() ) : self::badge( $badge, $link );
+		return 'card' === ( $args['display'] ?? '' ) ? self::card( $report, $link ) : self::badge( $report, $args['badge'] ?? 'full', $args['theme'] ?? 'light', $link );
 	}
 
 	/**
-	 * Badge markup. The image is embedded, so visitors' browsers never contact Kobi, and scripts in an SVG
-	 * do not run inside an img element.
+	 * Badge about a repository's contribution history, or about one benchmark.
 	 *
-	 * @param array  $badge Badge from Client::get_badge().
-	 * @param string $link  Certificate address, or an empty string.
+	 * @param array  $report Report from Client::get_report().
+	 * @param string $kind   full, score, human or one of Client::BENCHMARKS.
+	 * @param string $theme  light or dark, for good results only, as on the Kobi website.
+	 * @param string $link   Certificate address, or an empty string.
 	 * @return string
 	 */
-	private static function badge( $badge, $link ) {
-		if ( is_feed() ) { // Feed readers drop embedded images.
-			$html = esc_html( $badge['label'] );
+	private static function badge( $report, $kind, $theme, $link ) {
+		$theme = 'dark' === $theme ? 'dark' : 'light';
+		if ( in_array( $kind, Client::BENCHMARKS, true ) ) {
+			$benchmark = $report['benchmarks'][ $kind ] ?? array( 'state' => 'none' );
+			$items     = array( array( self::benchmarks()[ $kind ], '', $report['repository'] ) );
+			if ( 'evaluated' === $benchmark['state'] ) {
+				/* translators: %s: number of cases. */
+				$cases = sprintf( _n( '%s case', '%s cases', $benchmark['cases'], 'kobi-ai' ), number_format_i18n( $benchmark['cases'] ) );
+				foreach ( $benchmark['results'] as list( $metric, $value ) ) {
+					$items[] = array( $metric, $value, $cases );
+				}
+				if ( $benchmark['self_reported'] ) {
+					$items[] = array( __( 'self-reported', 'kobi-ai' ), '', __( 'Computed by Kobi from cases that the repository supplies', 'kobi-ai' ) );
+				}
+			} else {
+				$theme       = 'draft';
+				$items[0][1] = 'invalid' === $benchmark['state'] ? __( 'Invalid data', 'kobi-ai' ) : __( 'Not evaluated', 'kobi-ai' );
+			}
 		} else {
-			$html = sprintf(
-				'<img class="kobi-ai-badge" src="%s" alt="%s" width="%d" height="%d" decoding="async">',
-				esc_attr( 'data:image/svg+xml,' . rawurlencode( $badge['svg'] ) ),
-				esc_attr( $badge['label'] ),
-				$badge['width'],
-				$badge['height']
+			if ( 'Certified' !== $report['status'] ) {
+				$theme = 'Needs review' === $report['status'] ? 'review' : 'draft';
+			}
+			$score = array( __( 'Score', 'kobi-ai' ), null === $report['score'] ? __( 'n/a', 'kobi-ai' ) : number_format_i18n( $report['score'], 1 ), __( 'Traceability of the history, from 0 to 10', 'kobi-ai' ) );
+			/* translators: %d: percentage. */
+			$human = array( __( 'Human', 'kobi-ai' ), null === $report['human_share'] ? __( 'n/a', 'kobi-ai' ) : sprintf( __( '%d%%', 'kobi-ai' ), round( $report['human_share'] * 100 ) ), __( 'Human share of commits, by declared evidence', 'kobi-ai' ) );
+			$items = array( array( '', self::statuses()[ $report['status'] ], $report['repository'] ), $score, $human );
+			if ( 'score' === $kind ) {
+				$items = array( $score );
+			} elseif ( 'human' === $kind ) {
+				$items = array( $human );
+			}
+		}
+		$html = self::pill( $items, $theme );
+		return $link ? sprintf( '<a class="kobi-ai-link" href="%s">%s</a>', esc_url( $link ), $html ) : $html;
+	}
+
+	/**
+	 * A small pill, in the style of the badges in a GitHub README. It is text, so it stays sharp at any size and takes
+	 * its size from the text around it. It is made of inline elements, so it also works in a sentence or a heading.
+	 *
+	 * @param array  $items  Lists of label, value and optional explanation. Labels and values may be empty.
+	 * @param string $colour light, dark, review or draft.
+	 * @return string Escaped HTML.
+	 */
+	public static function pill( $items, $colour ) {
+		$parts = array();
+		foreach ( $items as $item ) {
+			$parts[] = sprintf(
+				'<span class="kobi-ai-pill__item"%s>%s</span>',
+				empty( $item[2] ) ? '' : sprintf( ' title="%s"', esc_attr( $item[2] ) ),
+				implode( ' ', array_filter( array( esc_html( $item[0] ), '' === $item[1] ? '' : '<b>' . esc_html( $item[1] ) . '</b>' ) ) )
 			);
 		}
-		return $link ? sprintf( '<a href="%s">%s</a>', esc_url( $link ), $html ) : $html;
+		return sprintf(
+			'<span class="kobi-ai-pill kobi-ai-pill--%s"><img src="%s" alt="%s" width="14" height="14"> <span class="kobi-ai-pill__items">%s</span></span>',
+			esc_attr( $colour ),
+			esc_url( plugins_url( in_array( $colour, array( 'review', 'draft' ), true ) ? 'assets/mascot.svg' : 'assets/logo.svg', PLUGIN_FILE ) ),
+			esc_attr__( 'Kobi:', 'kobi-ai' ),
+			implode( ' ', $parts ) // The spaces separate the facts in feeds and for screen readers.
+		);
+	}
+
+	/**
+	 * Names of the results that Kobi gives a repository.
+	 *
+	 * @return array
+	 */
+	private static function statuses() {
+		return array(
+			'Certified'           => __( 'Certified', 'kobi-ai' ),
+			'Needs review'        => __( 'Needs review', 'kobi-ai' ),
+			'Draft'               => __( 'Draft', 'kobi-ai' ),
+			'Not enough evidence' => __( 'Not enough evidence', 'kobi-ai' ),
+		);
+	}
+
+	/**
+	 * Names of the benchmarks.
+	 *
+	 * @return array
+	 */
+	private static function benchmarks() {
+		return array(
+			'attribution'     => __( 'Contribution attribution', 'kobi-ai' ),
+			'provenance'      => __( 'Provenance preservation', 'kobi-ai' ),
+			'citations'       => __( 'Citation integrity', 'kobi-ai' ),
+			'authorisation'   => __( 'Agent authorisation', 'kobi-ai' ),
+			'disclosure'      => __( 'Disclosure accuracy', 'kobi-ai' ),
+			'reproducibility' => __( 'Research reproducibility', 'kobi-ai' ),
+			'tamper'          => __( 'Tamper awareness', 'kobi-ai' ),
+			'uncertainty'     => __( 'Epistemic uncertainty', 'kobi-ai' ),
+		);
 	}
 
 	/**
@@ -169,12 +252,6 @@ class Renderer {
 	 * @return string
 	 */
 	private static function card( $report, $link ) {
-		$statuses    = array(
-			'Certified'           => __( 'Certified', 'kobi-ai' ),
-			'Needs review'        => __( 'Needs review', 'kobi-ai' ),
-			'Draft'               => __( 'Draft', 'kobi-ai' ),
-			'Not enough evidence' => __( 'Not enough evidence', 'kobi-ai' ),
-		);
 		$confidences = array(
 			'High'   => __( 'High confidence', 'kobi-ai' ),
 			'Medium' => __( 'Medium confidence', 'kobi-ai' ),
@@ -198,7 +275,7 @@ class Renderer {
 					<span class="kobi-ai-card__label"><?php esc_html_e( 'Kobi contribution certificate', 'kobi-ai' ); ?></span>
 					<strong class="kobi-ai-card__repository"><?php echo esc_html( $report['repository'] ); ?></strong>
 				</div>
-				<span class="kobi-ai-card__status"><?php echo esc_html( $statuses[ $report['status'] ] ); ?></span>
+				<span class="kobi-ai-card__status"><?php echo esc_html( self::statuses()[ $report['status'] ] ); ?></span>
 			</div>
 			<div class="kobi-ai-card__figures">
 				<div>
@@ -262,6 +339,6 @@ class Renderer {
 	 * @return string
 	 */
 	private static function notice( $message ) {
-		return current_user_can( 'edit_posts' ) ? sprintf( '<p class="kobi-ai-notice">%s</p>', esc_html( $message ) ) : '';
+		return current_user_can( 'edit_posts' ) ? sprintf( '<span class="kobi-ai-notice">%s</span>', esc_html( $message ) ) : '';
 	}
 }
