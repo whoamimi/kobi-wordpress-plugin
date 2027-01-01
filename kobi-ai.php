@@ -3,7 +3,7 @@
  * Plugin Name:       Kobi AI
  * Plugin URI:        https://github.com/whoamimi/kobi-wordpress-plugin
  * Description:       Small certification pills for your posts: AI use, sources and certification, or the Kobi results of a GitHub repository.
- * Version:           1.3.0
+ * Version:           1.4.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            whoamimi
@@ -19,7 +19,7 @@ namespace Kobi_AI;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION     = '1.3.0';
+const VERSION     = '1.4.0';
 const PLUGIN_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/class-client.php';
