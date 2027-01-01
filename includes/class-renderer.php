@@ -270,7 +270,7 @@ class Renderer {
 		?>
 		<div class="kobi-ai-card">
 			<div class="kobi-ai-card__head">
-				<img src="<?php echo esc_url( plugins_url( 'assets/mascot.svg', PLUGIN_FILE ) ); ?>" alt="" width="64" height="59">
+				<img src="<?php echo esc_url( plugins_url( 'assets/mascot.svg', PLUGIN_FILE ) ); ?>" alt="" width="59" height="59">
 				<div>
 					<span class="kobi-ai-card__label"><?php esc_html_e( 'Kobi contribution certificate', 'kobi-ai' ); ?></span>
 					<strong class="kobi-ai-card__repository"><?php echo esc_html( $report['repository'] ); ?></strong>
