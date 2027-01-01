@@ -173,8 +173,7 @@ class Renderer {
 				$theme = 'Needs review' === $report['status'] ? 'review' : 'draft';
 			}
 			$score = array( __( 'Score', 'kobi-ai' ), null === $report['score'] ? __( 'n/a', 'kobi-ai' ) : number_format_i18n( $report['score'], 1 ), __( 'Traceability of the history, from 0 to 10', 'kobi-ai' ) );
-			/* translators: %d: percentage. */
-			$human = array( __( 'Human', 'kobi-ai' ), null === $report['human_share'] ? __( 'n/a', 'kobi-ai' ) : sprintf( __( '%d%%', 'kobi-ai' ), round( $report['human_share'] * 100 ) ), __( 'Human share of commits, by declared evidence', 'kobi-ai' ) );
+			$human = array( __( 'Declared human', 'kobi-ai' ), null === $report['human_share'] ? __( 'n/a', 'kobi-ai' ) : self::shares( $report )[0], __( 'Human share of commits, by declared evidence. AI use that nobody recorded appears as human.', 'kobi-ai' ) );
 			$items = array( array( '', self::statuses()[ $report['status'] ], $report['repository'] ), $score, $human );
 			if ( 'score' === $kind ) {
 				$items = array( $score );
@@ -213,13 +212,35 @@ class Renderer {
 	}
 
 	/**
-	 * Names of the results that Kobi gives a repository.
+	 * The human and AI shares as text. They are ranges, such as 86-92%, when some commits are unattributed.
+	 *
+	 * @param array $report Report from Client::get_report(), with a human share.
+	 * @return string[]
+	 */
+	private static function shares( $report ) {
+		list( $low, $high ) = array_map(
+			function ( $share ) {
+				return (int) round( $share * 100 );
+			},
+			$report['human_range'] ?? array( $report['human_share'], $report['human_share'] ) // Older cached reports have no range.
+		);
+		$shares             = array();
+		foreach ( array( array( $low, $high ), array( 100 - $high, 100 - $low ) ) as list( $from, $to ) ) {
+			/* translators: %s: percentage, or a range of percentages such as 86-92. */
+			$shares[] = sprintf( __( '%s%%', 'kobi-ai' ), $from === $to ? $to : "$from-$to" );
+		}
+		return $shares;
+	}
+
+	/**
+	 * Names of the results that Kobi gives a repository. The service sends "Certified" for a history that can be
+	 * followed. It is shown as "Traceable", because nobody has approved the content.
 	 *
 	 * @return array
 	 */
 	private static function statuses() {
 		return array(
-			'Certified'           => __( 'Certified', 'kobi-ai' ),
+			'Certified'           => __( 'Traceable', 'kobi-ai' ),
 			'Needs review'        => __( 'Needs review', 'kobi-ai' ),
 			'Draft'               => __( 'Draft', 'kobi-ai' ),
 			'Not enough evidence' => __( 'Not enough evidence', 'kobi-ai' ),
@@ -293,14 +314,14 @@ class Renderer {
 					<span><?php echo esc_html( $confidences[ $report['confidence'] ] ); ?></span>
 				</div>
 				<div class="kobi-ai-card__split">
-					<span class="kobi-ai-card__label"><?php esc_html_e( 'Contribution by commits', 'kobi-ai' ); ?></span>
+					<span class="kobi-ai-card__label"><?php esc_html_e( 'Declared contribution by commits', 'kobi-ai' ); ?></span>
 					<span>
 						<?php
 						if ( null === $share ) {
 							esc_html_e( 'Not enough evidence for a split', 'kobi-ai' );
 						} else {
-							/* translators: 1: human percentage, 2: AI percentage. */
-							echo esc_html( sprintf( __( 'Human %1$d%% · AI %2$d%%', 'kobi-ai' ), $human, 100 - $human ) );
+							/* translators: 1: human percentage, 2: AI percentage. Either may be a range. */
+							echo esc_html( vsprintf( __( 'Human %1$s · AI %2$s', 'kobi-ai' ), self::shares( $report ) ) );
 						}
 						?>
 					</span>

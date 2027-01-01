@@ -40,9 +40,9 @@ Add the **Kobi Certificate** block and enter a public repository, such as `owner
 
 | Code | Badge | Shortcode option |
 |---|---|---|
-| KR-FR | Full record: status, score and human share | `badge="full"` (default) |
+| KR-FR | Full record: status, score and declared human share | `badge="full"` (default) |
 | KR-TS | Traceability score | `badge="score"` |
-| KR-HS | Human share | `badge="human"` |
+| KR-HS | Declared human share | `badge="human"` |
 | KB-CA | Contribution attribution | `badge="attribution"` |
 | KB-PP | Provenance preservation | `badge="provenance"` |
 | KB-CI | Citation integrity | `badge="citations"` |

@@ -30,9 +30,9 @@ Certification is about the record, not the content. Kobi does not guess whether 
 
 These show the results of the [Kobi service](https://kobi-github-app.vercel.app/), which reads a repository's history and shows what people wrote, what AI wrote, and how well the record backs that up. The codes are those of the [Kobi badge lookup](https://kobi-github-app.vercel.app/badges), which explains each badge.
 
-* **Full record** (KR-FR): status, traceability score and human share
+* **Full record** (KR-FR): status, traceability score and declared human share
 * **Traceability score** (KR-TS)
-* **Human share** (KR-HS)
+* **Declared human share** (KR-HS)
 * **Contribution attribution** (KB-CA)
 * **Provenance preservation** (KB-PP)
 * **Citation integrity** (KB-CI)
@@ -56,7 +56,7 @@ There is also a larger **certificate card**, with the human and AI split and com
 
 You do not need an account or an API key for public repositories. Private repositories need the [Kobi GitHub App](https://github.com/apps/databy-kobi) and `"publicBadge": true` in the repository's `.kobi/config.json`.
 
-The score rates how traceable a history is, not how human it is. Kobi reads declared evidence, so AI use that nobody recorded appears as human.
+The score rates how traceable a history is, not how human it is. Kobi reads declared evidence, so AI use that nobody recorded appears as human. The human share is a range when some commits cannot be attributed.
 
 = Shortcode =
 
@@ -66,7 +66,7 @@ The score rates how traceable a history is, not how human it is. Kobi reads decl
 * `display`: `badge` (default), `card`, or `post` for a badge about the post (the reading pill), which uses only the `pill` option.
 * `pill`: `certified` (default), `facts`, `ai`, `sources` or `date`.
 * `badge`: `full` (default), `score`, `human`, `attribution`, `provenance`, `citations`, `authorisation`, `disclosure`, `reproducibility`, `tamper` or `uncertainty`.
-* `theme`: `light` (default) or `dark`, for certified repositories and evaluated benchmarks.
+* `theme`: `light` (default) or `dark`, for traceable repositories and evaluated benchmarks.
 * `link`: `yes` to link to the full certificate on the Kobi website. Defaults to `no`.
 
 A shortcode can go inside a sentence or a heading: `Our tool [kobi_certificate repository="owner/repo" badge="score"] is open source.`

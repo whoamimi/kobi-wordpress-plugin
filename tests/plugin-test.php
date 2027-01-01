@@ -203,7 +203,7 @@ class Plugin_Test extends WP_UnitTestCase {
 	public function test_badge_shortcode() {
 		$html = do_shortcode( '[kobi_certificate repository="octo/repo"]' );
 		$this->assertStringStartsWith( '<span class="wp-block-kobi-ai-certificate"><span class="kobi-ai-pill kobi-ai-pill--light"><img ', $html );
-		$this->assertSame( 'Certified Score 8.7 Human 86%', trim( wp_strip_all_tags( $html ) ) );
+		$this->assertSame( 'Traceable Score 8.7 Declared human 86%', trim( wp_strip_all_tags( $html ) ) );
 		$this->assertDoesNotMatchRegularExpression( '~<(div|p|dl)\b~', $html ); // These would end the paragraph around it.
 		$this->assertStringNotContainsString( '<a ', $html );
 		$this->assertStringNotContainsString( 'vercel.app', $html );
@@ -220,15 +220,15 @@ class Plugin_Test extends WP_UnitTestCase {
 	 */
 	public function test_badge_kinds() {
 		$expected = array(
-			'full'          => 'Certified Score 8.7 Human 86%',
+			'full'          => 'Traceable Score 8.7 Declared human 86%',
 			'score'         => 'Score 8.7',
-			'human'         => 'Human 86%',
+			'human'         => 'Declared human 86%',
 			'citations'     => 'Citation integrity Precision 80% Recall 66.7% self-reported',
 			'authorisation' => 'Agent authorisation Violation rate 2.5%',
 			'tamper'        => 'Tamper awareness Invalid data',
 			'disclosure'    => 'Disclosure accuracy Not evaluated',
 			'uncertainty'   => 'Epistemic uncertainty Not evaluated',
-			'../../evil'    => 'Certified Score 8.7 Human 86%',
+			'../../evil'    => 'Traceable Score 8.7 Declared human 86%',
 		);
 		foreach ( $expected as $kind => $text ) {
 			$this->assertSame( $text, self::badge_text( "badge='$kind'" ) );
@@ -281,6 +281,24 @@ class Plugin_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Commits that nobody can be named for make the share a range, and a broken range is ignored.
+	 */
+	public function test_share_as_a_range() {
+		$ranges = array(
+			array( array( 'low' => 0.8, 'high' => 0.925 ), 'Declared human 80-93%', 'Human 80-93% · AI 7-20%' ), // phpcs:ignore WordPress.Arrays
+			array( array( 'low' => 0.857, 'high' => 0.857 ), 'Declared human 86%', 'Human 86% · AI 14%' ), // phpcs:ignore WordPress.Arrays
+			array( array( 'low' => '<b>' ), 'Declared human 86%', 'Human 86% · AI 14%' ),
+			array( 'x', 'Declared human 86%', 'Human 86% · AI 14%' ),
+		);
+		foreach ( $ranges as $i => list( $range, $badge, $card ) ) {
+			$this->answer[1] = wp_json_encode( self::audit( array( 'humanShareRange' => $range ) ) );
+			$repository      = "repository='o/r$i'";
+			$this->assertSame( $badge, trim( wp_strip_all_tags( do_shortcode( "[kobi_certificate $repository badge='human']" ) ) ) );
+			$this->assertStringContainsString( $card, do_shortcode( "[kobi_certificate $repository display='card']" ) );
+		}
+	}
+
+	/**
 	 * Missing figures are named, and hostile text is not trusted.
 	 */
 	public function test_card_with_odd_audit() {
@@ -303,7 +321,7 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Not enough evidence for a split', $html );
 		$this->assertStringNotContainsString( '<script', $html );
 
-		$this->assertSame( 'Not enough evidence Score n/a Human n/a', self::badge_text( '' ) );
+		$this->assertSame( 'Not enough evidence Score n/a Declared human n/a', self::badge_text( '' ) );
 		$html = do_shortcode( '[kobi_certificate repository="octo/repo" badge="citations"]' );
 		$this->assertStringContainsString( '&quot;Precision <b>80%</b>', $html );
 		$this->assertStringNotContainsString( '<script', $html );
@@ -355,7 +373,7 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->age_cache();
 		$this->requests  = array();
 		$this->answer[1] = wp_json_encode( self::audit( array( 'status' => 'Draft' ) ) );
-		$this->assertStringContainsString( 'Certified', $show() );
+		$this->assertStringContainsString( 'Traceable', $show() );
 		$this->assertSame( array(), $this->requests );
 		$this->assertIsInt( wp_next_scheduled( Client::REFRESH_HOOK, array( $path ) ) );
 
