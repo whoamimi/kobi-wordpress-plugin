@@ -236,6 +236,10 @@ class Plugin_Test extends WP_UnitTestCase {
 		foreach ( Client::BENCHMARKS as $kind ) {
 			$this->assertNotSame( $expected['full'], self::badge_text( "badge='$kind'" ), $kind );
 		}
+		foreach ( array( 'light', 'dark', 'review', 'draft' ) as $colour ) {
+			$this->assertStringContainsString( "assets/pill-$colour.svg", Renderer::pill( array(), $colour ) );
+			$this->assertFileExists( dirname( __DIR__ ) . "/assets/pill-$colour.svg" );
+		}
 		$this->assertStringContainsString( 'title="40 cases"', do_shortcode( '[kobi_certificate repository="o/r" badge="citations"]' ) );
 		$this->assertCount( 1, $this->requests );
 	}

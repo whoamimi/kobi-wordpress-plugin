@@ -205,7 +205,7 @@ class Renderer {
 		return sprintf(
 			'<span class="kobi-ai-pill kobi-ai-pill--%s"><img src="%s" alt="%s" width="14" height="14"> <span class="kobi-ai-pill__items">%s</span></span>',
 			esc_attr( $colour ),
-			esc_url( plugins_url( in_array( $colour, array( 'review', 'draft' ), true ) ? 'assets/mascot.svg' : 'assets/logo.svg', PLUGIN_FILE ) ),
+			esc_url( plugins_url( "assets/pill-$colour.svg", PLUGIN_FILE ) ),
 			esc_attr__( 'Kobi:', 'kobi-ai' ),
 			implode( ' ', $parts ) // The spaces separate the facts in feeds and for screen readers.
 		);
