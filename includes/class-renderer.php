@@ -151,61 +151,63 @@ class Renderer {
 	 * @return string
 	 */
 	private static function badge( $report, $kind, $theme, $link ) {
-		$theme = 'dark' === $theme ? 'dark' : 'light';
 		if ( in_array( $kind, Client::BENCHMARKS, true ) ) {
 			$benchmark = $report['benchmarks'][ $kind ] ?? array( 'state' => 'none' );
-			$items     = array( array( self::benchmarks()[ $kind ], '', $report['repository'] ) );
-			if ( 'evaluated' === $benchmark['state'] ) {
-				/* translators: %s: number of cases. */
-				$cases = sprintf( _n( '%s case', '%s cases', $benchmark['cases'], 'kobi-ai' ), number_format_i18n( $benchmark['cases'] ) );
+			$passed    = 'evaluated' === $benchmark['state'];
+			$items     = array( array( __( 'Kobi benchmark', 'kobi-ai' ), self::benchmarks()[ $kind ], $report['repository'] ) );
+			if ( $passed ) {
 				foreach ( $benchmark['results'] as list( $metric, $value ) ) {
-					$items[] = array( $metric, $value, $cases );
+					$items[] = array( $metric, $value );
 				}
-				if ( $benchmark['self_reported'] ) {
-					$items[] = array( __( 'self-reported', 'kobi-ai' ), '', __( 'Computed by Kobi from cases that the repository supplies', 'kobi-ai' ) );
-				}
+				/* translators: %s: number of cases. */
+				$cases   = sprintf( _n( '%s case', '%s cases', $benchmark['cases'], 'kobi-ai' ), number_format_i18n( $benchmark['cases'] ) );
+				$items[] = $benchmark['self_reported']
+					? array( __( 'Self-reported', 'kobi-ai' ), $cases, __( 'Computed by Kobi from cases that the repository supplies', 'kobi-ai' ) )
+					: array( __( 'Measured', 'kobi-ai' ), $cases, __( 'Measured by Kobi from the commit history', 'kobi-ai' ) );
 			} else {
-				$theme       = 'draft';
-				$items[0][1] = 'invalid' === $benchmark['state'] ? __( 'Invalid data', 'kobi-ai' ) : __( 'Not evaluated', 'kobi-ai' );
+				$items[] = array( __( 'Result', 'kobi-ai' ), 'invalid' === $benchmark['state'] ? __( 'Invalid data', 'kobi-ai' ) : __( 'Not evaluated', 'kobi-ai' ) );
 			}
 		} else {
-			if ( 'Certified' !== $report['status'] ) {
-				$theme = 'Needs review' === $report['status'] ? 'review' : 'draft';
-			}
-			$score = array( __( 'Score', 'kobi-ai' ), null === $report['score'] ? __( 'n/a', 'kobi-ai' ) : number_format_i18n( $report['score'], 1 ), __( 'Traceability of the history, from 0 to 10', 'kobi-ai' ) );
-			$human = array( __( 'Declared human', 'kobi-ai' ), null === $report['human_share'] ? __( 'n/a', 'kobi-ai' ) : self::shares( $report )[0], __( 'Human share of commits, by declared evidence. AI use that nobody recorded appears as human.', 'kobi-ai' ) );
-			$items = array( array( '', self::statuses()[ $report['status'] ], $report['repository'] ), $score, $human );
+			$passed = 'Certified' === $report['status'];
+			/* translators: %s: score from 0 to 10. */
+			$score = array( __( 'Traceability', 'kobi-ai' ), null === $report['score'] ? __( 'n/a', 'kobi-ai' ) : sprintf( __( '%s/10', 'kobi-ai' ), number_format_i18n( $report['score'], 1 ) ), __( 'Traceability of the history, from 0 to 10', 'kobi-ai' ) );
+			$human = array( __( 'Human, declared', 'kobi-ai' ), null === $report['human_share'] ? __( 'n/a', 'kobi-ai' ) : self::shares( $report )[0], __( 'Human share of commits, by declared evidence. AI use that nobody recorded appears as human.', 'kobi-ai' ) );
+			$items = array( array( __( 'Kobi record', 'kobi-ai' ), self::statuses()[ $report['status'] ], $report['repository'] ), $score, $human );
 			if ( 'score' === $kind ) {
 				$items = array( $score );
 			} elseif ( 'human' === $kind ) {
 				$items = array( $human );
 			}
 		}
-		$html = self::pill( $items, $theme );
+		$html = self::pill( $items, $passed, $theme );
 		return $link ? sprintf( '<a class="kobi-ai-link" href="%s">%s</a>', esc_url( $link ), $html ) : $html;
 	}
 
 	/**
-	 * A small pill, in the style of the badges in a GitHub README. It is text, so it stays sharp at any size and takes
-	 * its size from the text around it. It is made of inline elements, so it also works in a sentence or a heading.
+	 * A small pill, in the design of the pill in Kobi's VitePress plugin, which is the model for every Kobi pill. It is
+	 * text, so it stays sharp at any size and takes its size from the text around it. It is made of inline elements, so
+	 * it also works in a sentence or a heading.
 	 *
-	 * @param array  $items  Lists of label, value and optional explanation. Labels and values may be empty.
-	 * @param string $colour light, dark, review or draft.
+	 * @param array  $items  Lists of name, value and optional explanation.
+	 * @param bool   $passed Whether the result is there and good enough. If not, the avatar wears its cap.
+	 * @param string $theme  light or dark.
 	 * @return string Escaped HTML.
 	 */
-	public static function pill( $items, $colour ) {
+	public static function pill( $items, $passed = true, $theme = 'light' ) {
+		$theme = 'dark' === $theme ? 'dark' : 'light';
 		$parts = array();
 		foreach ( $items as $item ) {
 			$parts[] = sprintf(
-				'<span class="kobi-ai-pill__item"%s>%s</span>',
+				'<span class="kobi-ai-pill__item"%s><span>%s</span> <b>%s</b></span>',
 				empty( $item[2] ) ? '' : sprintf( ' title="%s"', esc_attr( $item[2] ) ),
-				implode( ' ', array_filter( array( esc_html( $item[0] ), '' === $item[1] ? '' : '<b>' . esc_html( $item[1] ) . '</b>' ) ) )
+				esc_html( $item[0] ),
+				esc_html( $item[1] )
 			);
 		}
 		return sprintf(
-			'<span class="kobi-ai-pill kobi-ai-pill--%s"><img src="%s" alt="%s" width="14" height="14"> <span class="kobi-ai-pill__items">%s</span></span>',
-			esc_attr( $colour ),
-			esc_url( plugins_url( "assets/pill-$colour.svg", PLUGIN_FILE ) ),
+			'<span class="kobi-ai-pill kobi-ai-pill--%s"><img src="%s" alt="%s" width="24" height="24"> <span class="kobi-ai-pill__items">%s</span></span>',
+			$theme,
+			esc_url( plugins_url( 'assets/pill-' . $theme . ( $passed ? '' : '-cap' ) . '.svg', PLUGIN_FILE ) ),
 			esc_attr__( 'Kobi:', 'kobi-ai' ),
 			implode( ' ', $parts ) // The spaces separate the facts in feeds and for screen readers.
 		);

@@ -140,7 +140,6 @@
 					el( SelectControl, {
 						...sizing,
 						label: __( 'Badge theme', 'kobi-ai' ),
-						help: __( 'Kobi applies the theme to traceable repositories and evaluated benchmarks only.', 'kobi-ai' ),
 						value: theme,
 						options: [
 							{ value: 'light', label: __( 'Light', 'kobi-ai' ) },

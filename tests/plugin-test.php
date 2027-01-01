@@ -203,7 +203,7 @@ class Plugin_Test extends WP_UnitTestCase {
 	public function test_badge_shortcode() {
 		$html = do_shortcode( '[kobi_certificate repository="octo/repo"]' );
 		$this->assertStringStartsWith( '<span class="wp-block-kobi-ai-certificate"><span class="kobi-ai-pill kobi-ai-pill--light"><img ', $html );
-		$this->assertSame( 'Traceable Score 8.7 Declared human 86%', trim( wp_strip_all_tags( $html ) ) );
+		$this->assertSame( 'Kobi record Traceable Traceability 8.7/10 Human, declared 86%', trim( wp_strip_all_tags( $html ) ) );
 		$this->assertDoesNotMatchRegularExpression( '~<(div|p|dl)\b~', $html ); // These would end the paragraph around it.
 		$this->assertStringNotContainsString( '<a ', $html );
 		$this->assertStringNotContainsString( 'vercel.app', $html );
@@ -220,15 +220,15 @@ class Plugin_Test extends WP_UnitTestCase {
 	 */
 	public function test_badge_kinds() {
 		$expected = array(
-			'full'          => 'Traceable Score 8.7 Declared human 86%',
-			'score'         => 'Score 8.7',
-			'human'         => 'Declared human 86%',
-			'citations'     => 'Citation integrity Precision 80% Recall 66.7% self-reported',
-			'authorisation' => 'Agent authorisation Violation rate 2.5%',
-			'tamper'        => 'Tamper awareness Invalid data',
-			'disclosure'    => 'Disclosure accuracy Not evaluated',
-			'uncertainty'   => 'Epistemic uncertainty Not evaluated',
-			'../../evil'    => 'Traceable Score 8.7 Declared human 86%',
+			'full'          => 'Kobi record Traceable Traceability 8.7/10 Human, declared 86%',
+			'score'         => 'Traceability 8.7/10',
+			'human'         => 'Human, declared 86%',
+			'citations'     => 'Kobi benchmark Citation integrity Precision 80% Recall 66.7% Self-reported 40 cases',
+			'authorisation' => 'Kobi benchmark Agent authorisation Violation rate 2.5% Measured 40 cases',
+			'tamper'        => 'Kobi benchmark Tamper awareness Result Invalid data',
+			'disclosure'    => 'Kobi benchmark Disclosure accuracy Result Not evaluated',
+			'uncertainty'   => 'Kobi benchmark Epistemic uncertainty Result Not evaluated',
+			'../../evil'    => 'Kobi record Traceable Traceability 8.7/10 Human, declared 86%',
 		);
 		foreach ( $expected as $kind => $text ) {
 			$this->assertSame( $text, self::badge_text( "badge='$kind'" ) );
@@ -236,30 +236,29 @@ class Plugin_Test extends WP_UnitTestCase {
 		foreach ( Client::BENCHMARKS as $kind ) {
 			$this->assertNotSame( $expected['full'], self::badge_text( "badge='$kind'" ), $kind );
 		}
-		foreach ( array( 'light', 'dark', 'review', 'draft' ) as $colour ) {
-			$this->assertStringContainsString( "assets/pill-$colour.svg", Renderer::pill( array(), $colour ) );
-			$this->assertFileExists( dirname( __DIR__ ) . "/assets/pill-$colour.svg" );
+		foreach ( array( 'light', 'light-cap', 'dark', 'dark-cap' ) as $avatar ) {
+			$this->assertFileExists( dirname( __DIR__ ) . "/assets/pill-$avatar.svg" );
 		}
-		$this->assertStringContainsString( 'title="40 cases"', do_shortcode( '[kobi_certificate repository="o/r" badge="citations"]' ) );
 		$this->assertCount( 1, $this->requests );
 	}
 
 	/**
-	 * Colours follow the result, and the theme applies to good results only.
+	 * Every badge has the chosen theme, and the avatar wears its cap when the result is missing or not good enough.
 	 */
-	public function test_badge_colours() {
-		$colour = static function ( $options ) {
-			preg_match( '~kobi-ai-pill--(\w+)~', do_shortcode( "[kobi_certificate repository='o/r' $options]" ), $match );
-			return $match[1];
+	public function test_badge_themes() {
+		$look = static function ( $options ) {
+			preg_match( '~kobi-ai-pill--(\w+)"><img src="[^"]*/pill-([\w-]+)\.svg~', do_shortcode( "[kobi_certificate repository='o/r' $options]" ), $match );
+			return array_slice( $match, 1 );
 		};
-		$this->assertSame( 'light', $colour( 'theme="x"' ) );
-		$this->assertSame( 'dark', $colour( 'theme="dark"' ) );
-		$this->assertSame( 'dark', $colour( 'theme="dark" badge="citations"' ) );
-		$this->assertSame( 'draft', $colour( 'theme="dark" badge="disclosure"' ) );
-		foreach ( array( 'Needs review' => 'review', 'Draft' => 'draft', 'Not enough evidence' => 'draft' ) as $status => $expected ) { // phpcs:ignore
+		$this->assertSame( array( 'light', 'light' ), $look( 'theme="x"' ) );
+		$this->assertSame( array( 'dark', 'dark' ), $look( 'theme="dark"' ) );
+		$this->assertSame( array( 'dark', 'dark' ), $look( 'theme="dark" badge="citations"' ) );
+		$this->assertSame( array( 'dark', 'dark-cap' ), $look( 'theme="dark" badge="disclosure"' ) );
+		foreach ( array( 'Needs review', 'Draft', 'Not enough evidence' ) as $status ) {
 			$this->answer[1] = wp_json_encode( self::audit( array( 'status' => $status ) ) );
 			Client::clear_cache();
-			$this->assertSame( $expected, $colour( 'theme="dark"' ) );
+			$this->assertSame( array( 'light', 'light-cap' ), $look( '' ) );
+			$this->assertSame( array( 'dark', 'dark-cap' ), $look( 'theme="dark"' ) );
 		}
 	}
 
@@ -289,10 +288,10 @@ class Plugin_Test extends WP_UnitTestCase {
 	 */
 	public function test_share_as_a_range() {
 		$ranges = array(
-			array( array( 'low' => 0.8, 'high' => 0.925 ), 'Declared human 80-93%', 'Human 80-93% · AI 7-20%' ), // phpcs:ignore WordPress.Arrays
-			array( array( 'low' => 0.857, 'high' => 0.857 ), 'Declared human 86%', 'Human 86% · AI 14%' ), // phpcs:ignore WordPress.Arrays
-			array( array( 'low' => '<b>' ), 'Declared human 86%', 'Human 86% · AI 14%' ),
-			array( 'x', 'Declared human 86%', 'Human 86% · AI 14%' ),
+			array( array( 'low' => 0.8, 'high' => 0.925 ), 'Human, declared 80-93%', 'Human 80-93% · AI 7-20%' ), // phpcs:ignore WordPress.Arrays
+			array( array( 'low' => 0.857, 'high' => 0.857 ), 'Human, declared 86%', 'Human 86% · AI 14%' ), // phpcs:ignore WordPress.Arrays
+			array( array( 'low' => '<b>' ), 'Human, declared 86%', 'Human 86% · AI 14%' ),
+			array( 'x', 'Human, declared 86%', 'Human 86% · AI 14%' ),
 		);
 		foreach ( $ranges as $i => list( $range, $badge, $card ) ) {
 			$this->answer[1] = wp_json_encode( self::audit( array( 'humanShareRange' => $range ) ) );
@@ -325,9 +324,9 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Not enough evidence for a split', $html );
 		$this->assertStringNotContainsString( '<script', $html );
 
-		$this->assertSame( 'Not enough evidence Score n/a Declared human n/a', self::badge_text( '' ) );
+		$this->assertSame( 'Kobi record Not enough evidence Traceability n/a Human, declared n/a', self::badge_text( '' ) );
 		$html = do_shortcode( '[kobi_certificate repository="octo/repo" badge="citations"]' );
-		$this->assertStringContainsString( '&quot;Precision <b>80%</b>', $html );
+		$this->assertStringContainsString( '&quot;Precision</span> <b>80%</b>', $html );
 		$this->assertStringNotContainsString( '<script', $html );
 	}
 
@@ -522,9 +521,9 @@ class Plugin_Test extends WP_UnitTestCase {
 		);
 		$html = $this->view_post( $on, '<a href="https://a.example/x">1</a>' );
 		$this->assertStringStartsWith( '<div class="kobi-ai-auto"><span class="wp-block-kobi-ai-certificate"><span class="kobi-ai-pill ', $html );
-		$this->assertStringContainsString( 'AI use <b>Not stated</b>', $html );
-		$this->assertStringContainsString( 'Sources <b>1</b>', $html );
-		$this->assertStringContainsString( 'Published <b>', $html );
+		$this->assertStringContainsString( 'AI use, per author</span> <b>Not stated</b>', $html );
+		$this->assertStringContainsString( 'Sources linked</span> <b>1</b>', $html );
+		$this->assertStringContainsString( 'Published</span> <b>', $html );
 
 		update_post_meta( get_the_ID(), Post_Facts::AI_META, 'assisted' );
 		$this->assertStringContainsString( '<b>Assisted</b>', do_shortcode( '[kobi_certificate display="post"]' ) );
@@ -537,8 +536,8 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->assertCount( 0, $this->requests );
 
 		$html = $this->view_post( $on, '[kobi_certificate repository="o/r"]' );
-		$this->assertStringContainsString( 'AI use <b>', $html );
-		$this->assertStringContainsString( 'Score <b>8.7</b>', $html );
+		$this->assertStringContainsString( 'AI use, per author</span> <b>', $html );
+		$this->assertStringContainsString( 'Traceability</span> <b>8.7/10</b>', $html );
 	}
 
 	/**
@@ -557,8 +556,8 @@ class Plugin_Test extends WP_UnitTestCase {
 			$this->view_post( array(), $content );
 			update_post_meta( get_the_ID(), Post_Facts::AI_META, $ai_use );
 			$html = do_shortcode( '[kobi_certificate display="post"]' );
-			$this->assertStringContainsString( "Record <b>$status</b>", $html );
-			$this->assertSame( 'Certified' !== $status, strpos( $html, 'kobi-ai-pill--review' ) !== false );
+			$this->assertStringContainsString( "Record</span> <b>$status</b>", $html );
+			$this->assertSame( 'Certified' !== $status, strpos( $html, 'pill-light-cap.svg' ) !== false );
 		}
 	}
 
@@ -578,7 +577,7 @@ class Plugin_Test extends WP_UnitTestCase {
 		foreach ( $expected as $kind => $count ) {
 			$html = do_shortcode( "[kobi_certificate display='post' pill='$kind']" );
 			$this->assertSame( $count, substr_count( $html, '"kobi-ai-pill__item"' ), $kind );
-			$this->assertSame( in_array( $kind, array( 'certified', 'unknown' ), true ), strpos( $html, 'Record <b>' ) !== false, $kind );
+			$this->assertSame( in_array( $kind, array( 'certified', 'unknown' ), true ), strpos( $html, 'Record</span> <b>' ) !== false, $kind );
 		}
 		$block = wp_json_file_decode( dirname( __DIR__ ) . '/blocks/certificate/block.json', array( 'associative' => true ) );
 		$this->assertSame( array_keys( Post_Facts::pills() ), $block['attributes']['pill']['enum'] );
@@ -592,7 +591,7 @@ class Plugin_Test extends WP_UnitTestCase {
 		$id = self::factory()->post->create( array( 'post_date' => '2026-01-01 10:00:00' ) );
 		$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => '2026-03-01 10:00:00', 'post_modified' => '2026-03-01 10:00:00' ), array( 'ID' => $id ) ); // phpcs:ignore
 		clean_post_cache( $id );
-		$this->assertStringContainsString( 'Updated <b>March 1, 2026</b>', Post_Facts::pill( get_post( $id ), 'date' ) );
+		$this->assertStringContainsString( 'Updated</span> <b>March 1, 2026</b>', Post_Facts::pill( get_post( $id ), 'date' ) );
 	}
 
 	/**

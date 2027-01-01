@@ -8,13 +8,13 @@ Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Tiny README-style badges for your posts: AI use, sources and certification, or the Kobi results of a GitHub repository.
+Small certification pills for your posts: AI use, sources and certification, or the Kobi results of a GitHub repository.
 
 == Description ==
 
-Kobi adds small badges to your posts and pages, like the ones in a GitHub README. Each one shows readers part of the record behind what they are reading.
+Kobi adds small badges to your posts and pages. Each one shows readers part of the record behind what they are reading.
 
-**Small, and sized to fit.** A badge is about 20 pixels high in normal text. It takes its font and size from the text around it, so it is a little larger in a heading and smaller in a caption. It works on its own, in a sentence, in a list, in a table or in a narrow column.
+**Small, and sized to fit.** A badge is about 38 pixels high in normal text. It takes its font from the text around it, and its text is half that size, so it is larger in a heading. It works on its own, in a sentence, in a list, in a table or in a narrow column.
 
 = Badges about a post =
 
@@ -66,7 +66,7 @@ The score rates how traceable a history is, not how human it is. Kobi reads decl
 * `display`: `badge` (default), `card`, or `post` for a badge about the post (the reading pill), which uses only the `pill` option.
 * `pill`: `certified` (default), `facts`, `ai`, `sources` or `date`.
 * `badge`: `full` (default), `score`, `human`, `attribution`, `provenance`, `citations`, `authorisation`, `disclosure`, `reproducibility`, `tamper` or `uncertainty`.
-* `theme`: `light` (default) or `dark`, for traceable repositories and evaluated benchmarks.
+* `theme`: `light` (default) or `dark`.
 * `link`: `yes` to link to the full certificate on the Kobi website. Defaults to `no`.
 
 A shortcode can go inside a sentence or a heading: `Our tool [kobi_certificate repository="owner/repo" badge="score"] is open source.`
@@ -102,7 +102,7 @@ Yes. Go to Settings > Kobi AI and set "Show on all blog posts" to above or below
 
 = How do I change the size of a badge? =
 
-It follows the text around it. To set it yourself, select the block and choose a size under Typography. Badges stay between 10 and 16 pixels of text size, so that they remain readable and small.
+It follows the text around it. To set it yourself, select the block and choose a size under Typography. The text of a badge is half the size you choose, and stays between 8 and 13 pixels.
 
 = How do I show several badges side by side? =
 
@@ -138,7 +138,7 @@ Its settings, each post's statement of AI use, and cached results as transients.
 == Changelog ==
 
 = 1.3.0 =
-* Badges are now as small as the badges in a GitHub README, and take their font and size from the text around them.
+* Badges have the same design as the pill in Kobi's VitePress plugin, and take their font and size from the text around them.
 * Badges are text instead of images, so they stay sharp and can be read by screen readers and translated.
 * Shortcode badges can go inside a sentence, a heading, a list or a table.
 * The block has a font size setting.

@@ -107,8 +107,8 @@ class Post_Facts {
 
 		$facts = array(
 			'record'  => array( __( 'Record', 'kobi-ai' ), $certified ? __( 'Certified', 'kobi-ai' ) : __( 'Needs review', 'kobi-ai' ), __( 'Certified when the author has stated the AI use and linked a source', 'kobi-ai' ) ),
-			'ai'      => array( __( 'AI use', 'kobi-ai' ), self::ai_uses()[ $ai_use ], __( 'As stated by the author', 'kobi-ai' ) ),
-			'sources' => array( __( 'Sources', 'kobi-ai' ), number_format_i18n( $sources ), __( 'Pages on other sites that this post links to', 'kobi-ai' ) ),
+			'ai'      => array( __( 'AI use, per author', 'kobi-ai' ), self::ai_uses()[ $ai_use ], __( 'As stated by the author', 'kobi-ai' ) ),
+			'sources' => array( __( 'Sources linked', 'kobi-ai' ), number_format_i18n( $sources ), __( 'Pages on other sites that this post links to', 'kobi-ai' ) ),
 			'date'    => array( $updated ? __( 'Updated', 'kobi-ai' ) : __( 'Published', 'kobi-ai' ), $updated ? get_the_modified_date( '', $post ) : get_the_date( '', $post ) ),
 		);
 		$shown = array(
@@ -119,9 +119,7 @@ class Post_Facts {
 		);
 		$shown = $shown[ $kind ] ?? array( 'record', 'ai', 'sources' );
 
-		// Kobi uses yellow in the same way for repositories.
-		$colour = in_array( 'record', $shown, true ) && ! $certified ? 'review' : 'light';
-		return Renderer::pill( array_map( static fn( $name ) => $facts[ $name ], $shown ), $colour );
+		return Renderer::pill( array_map( static fn( $name ) => $facts[ $name ], $shown ), $certified || ! in_array( 'record', $shown, true ) );
 	}
 
 	/**
