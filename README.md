@@ -62,7 +62,7 @@ There is no build step. `.gitattributes` keeps development files out of the ZIP.
 | `uninstall.php` | Removes everything the plugin stored |
 | `bin/` | Release scripts, used by GitHub Actions |
 | `docs/` | Demo video |
-| `.wordpress-org/` | Icon and screenshots for the plugin directory |
+| `.wordpress-org/` | Banner, icon and screenshots for the plugin directory |
 
 ## How results are cached
 
@@ -96,11 +96,11 @@ They never contact Kobi. GitHub Actions runs both, along with [Plugin Check](htt
 2. Add a changelog entry to `readme.txt`. A test checks that the versions agree and have an entry.
 3. Merge into `main`.
 
-The [Release workflow](.github/workflows/release.yml) then runs the tests, creates a [GitHub release](https://github.com/whoamimi/kobi-wordpress-plugin/releases) with the changelog entry and `kobi-ai.zip`, and publishes the version on WordPress.org. Merges that keep the version publish nothing.
+The [Release workflow](.github/workflows/release.yml) then runs the tests, creates a [GitHub release](https://github.com/whoamimi/kobi-wordpress-plugin/releases) with the changelog entry and `kobi-ai.zip`, and publishes the version on WordPress.org. Merges that keep the version publish nothing, except changed images in `.wordpress-org`.
 
 ### Connect WordPress.org
 
-Do this once, after WordPress.org has [approved the plugin](https://wordpress.org/plugins/developers/add/). Until then, the workflow only publishes on GitHub.
+WordPress.org has approved the plugin. Do this once to connect it. Until then, the workflow only publishes on GitHub.
 
-1. Under **Settings > Secrets and variables > Actions**, add the repository secrets `SVN_USERNAME` (your WordPress.org username, in the same upper and lower case) and `SVN_PASSWORD` (the SVN password from your WordPress.org profile, under **Account & Security**).
-2. Under **Actions > Release**, select **Run workflow** on `main` to publish the current version.
+1. Under **Settings > Secrets and variables > Actions**, add the repository secrets `SVN_USERNAME` (your WordPress.org username, in the same upper and lower case) and `SVN_PASSWORD` (the SVN password from your WordPress.org profile, under [**Account & Security**](https://profiles.wordpress.org/me/profile/edit/group/3/?screen=svn-password)).
+2. Under **Actions > Release**, select **Run workflow** on `main` to publish the current version. The plugin then appears at [wordpress.org/plugins/kobi-ai](https://wordpress.org/plugins/kobi-ai/).
